@@ -23,7 +23,7 @@ testing or structural assertions needed for these targets.
 - **`unmarshal_ie`** — feeds arbitrary bytes directly to `Ie::unmarshal()`,
   the generic TLV-framing layer (type/length/enterprise-id parsing, the
   zero-length-IE DoS allowlist check) underneath every IE, independent of
-  which message wraps it. Note: this does *not* reach the 354 per-IE-type
+  which message wraps it. Note: this does *not* reach the 353 per-IE-type
   decoders (`PdrId::unmarshal`, `Fteid::unmarshal`, etc.) — those are
   separate functions invoked on demand via `Ie::parse::<T>()` / `as_ies()`,
   never called from inside `Ie::unmarshal()` itself.
@@ -35,7 +35,7 @@ testing or structural assertions needed for these targets.
   deep into per-IE-type decode logic: its internal `rich_display()`
   dispatches on every `IeType` and calls each type's own decoder,
   recursing into grouped IEs — the closest thing in the crate today to a
-  single entry point covering most of the 354 IE types' decode paths,
+  single entry point covering most of the 353 IE types' decode paths,
   without a hand-built dispatch table. **This target found a real bug on
   its first run** — see "Found so far" below.
 

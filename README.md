@@ -16,7 +16,7 @@ PFCP is the critical communication protocol between **Control Plane** and **User
 
 ## ✨ Key Features
 
-- 🏆 **3GPP TS 29.244 Release 18 Compliance** - 354 Information Elements implemented — 100% complete specification coverage
+- 🏆 **3GPP TS 29.244 Release 18 Compliance** - 353 Information Elements implemented — 100% complete specification coverage
 - 🔥 **High Performance** - Sub-microsecond binary protocol implementation
 - 🧪 **Battle Tested** - 3,400+ comprehensive tests with full round-trip serialization validation
 - 🛠️ **Developer Friendly** - Ergonomic builder APIs, typed IE decoding via `Ie::parse::<T>()`, and direct marshaling
@@ -66,7 +66,7 @@ let cause: Cause = msg.ies(IeType::Cause).next()?.parse()?;
 
 ### Protocol Coverage
 - ✅ **25/25 Message Types** (100% coverage) - All core session and association management
-- ✅ **354 Information Elements** implemented (354 enum variants) - 100% 3GPP TS 29.244 Release 18 coverage
+- ✅ **353 Information Elements** implemented (+ `Unknown = 0`, 354 enum variants) - 100% 3GPP TS 29.244 Release 18 coverage
 - ✅ **Advanced Features** - Network slicing (S-NSSAI), multi-access support, F-TEID with CHOOSE flags, QoS enforcement, usage reporting, Ethernet PDU sessions
 - ✅ **5G Core Integration** - Session establishment, modification, deletion, and comprehensive usage reporting with quota management
 
@@ -192,7 +192,7 @@ cargo bench
 
 ```
 rs-pfcp/
-├── src/ie/              # Information Elements (354 types, 100% Rel-18)
+├── src/ie/              # Information Elements (353 types, 100% Rel-18)
 │   ├── f_teid.rs        # F-TEID with 3GPP compliant CHOOSE flags
 │   ├── pdn_type.rs      # PDN connection types (IPv4/IPv6/Non-IP)
 │   ├── snssai.rs        # 5G Network Slicing identifiers

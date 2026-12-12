@@ -36,10 +36,12 @@ With concrete `Message` values (e.g. `SessionEstablishmentRequest`), pass `&msg1
 
 | Mode | Call | What It Does |
 |---|---|---|
-| Strict (default) | `.strict_mode()` | Exact byte-for-byte comparison of headers and IEs |
-| Test | `.test_mode()` | Ignores sequence numbers and all 8 timestamp IE types (`96, 75, 76, 69, 70, 163, 164, 33`) |
-| Semantic | `.semantic_mode()` | Functional comparison for F-TEID, UE IP Address, and timestamps (pair with `.ignore_sequence()` / `.ignore_timestamps()` as needed) |
-| Audit | `.audit_mode()` | Compliance comparison with configurable timestamp tolerance |
+| Strict | `.strict_mode()` | Exact byte-for-byte comparison: enforces sequence numbers, strict IE order, and `OptionalIeMode::Strict` (note: default `MessageComparator::new()` allows unordered IEs) |
+| Test | `.test_mode()` | Ignores sequence numbers, message priority, IE order, and all 8 timestamp IE types (`96, 75, 76, 69, 70, 163, 164, 33`) |
+| Semantic preset | `.semantic_preset()` | Full functional preset: ignores all header fields, timestamps, IE order, and missing optional IEs, and enables semantic IE matching |
+| Audit | `.audit_mode()` | Compliance comparison: ignores `RecoveryTimeStamp`, allows 5s timestamp tolerance, and allows unordered IEs |
+
+> To enable semantic IE matching alone without the full preset's header/timestamp/missing-IE relaxations, call `.semantic_mode()` and pair it with `.ignore_sequence()` or `.timestamp_tolerance_secs(n)` as needed.
 
 ```rust
 # use rs_pfcp::comparison::MessageComparator;

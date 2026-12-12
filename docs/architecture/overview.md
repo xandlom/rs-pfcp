@@ -9,7 +9,7 @@ src/
 ├── lib.rs            Crate root; re-exports Seid, SequenceNumber, Teid
 ├── types.rs          Type-safe newtypes (Seid, SequenceNumber, Teid)
 ├── error.rs          PfcpError (9 variants) + CauseValue mapping
-├── ie/               354 IE modules + Ie TLV wrapper, ParseIe, IntoIe
+├── ie/               353 3GPP IE types + Ie TLV wrapper, ParseIe, IntoIe
 ├── message/          25 PFCP messages, Header, Message trait, parse(), IeIter, display
 └── comparison/       MessageComparator (strict, test, semantic, audit, YAML diffs)
 ```

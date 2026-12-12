@@ -9,6 +9,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -126,19 +127,36 @@ def parse_msg_types() -> list[str]:
 
 
 def iter_doc_files() -> list[Path]:
-    out = subprocess.run(
-        ["git", "ls-files", "*.md", "llms.txt"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
-    files = sorted(
-        ROOT / p
-        for p in out.splitlines()
-        if (ROOT / p).is_file() and not (ROOT / p).is_symlink()
-    )
-    return files
+    try:
+        out = subprocess.run(
+            ["git", "ls-files", "*.md", "llms.txt"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        return sorted(
+            ROOT / p
+            for p in out.splitlines()
+            if (ROOT / p).is_file() and not (ROOT / p).is_symlink()
+        )
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        print(
+            "note: 'git ls-files' unavailable; falling back to filesystem walk",
+            file=sys.stderr,
+        )
+        skip_dirs = {".git", "target", "node_modules", ".agents"}
+        files: list[Path] = []
+        for dirpath, dirnames, filenames in os.walk(ROOT):
+            dirnames[:] = [
+                d for d in dirnames if d not in skip_dirs and not (Path(dirpath) / d).is_symlink()
+            ]
+            for name in filenames:
+                if name == "llms.txt" or name.endswith(".md"):
+                    p = Path(dirpath) / name
+                    if p.is_file() and not p.is_symlink():
+                        files.append(p)
+        return sorted(files)
 
 
 def read_cargo_metadata() -> tuple[str, str, list[str]]:
@@ -161,11 +179,13 @@ def read_cargo_metadata() -> tuple[str, str, list[str]]:
 
 def check_cargo_metadata() -> list[str]:
     version, msrv, display_deps = read_cargo_metadata()
+    ie_count = len(parse_ie_types())
     errors: list[str] = []
 
     checks: list[tuple[str, list[str]]] = [
         ("AGENTS.md", [version, f"MSRV `{msrv}`", *display_deps]),
         ("llms.txt", [version, f"MSRV `{msrv}`"]),
+        ("README.md", [version, f"{ie_count} Information Elements"]),
         ("docs/reference/api-cheatsheet.md", [version, f"MSRV `{msrv}`", *display_deps]),
         ("docs/reference/api-stability.md", [msrv, *display_deps]),
     ]
