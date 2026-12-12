@@ -99,3 +99,5 @@ jobs:
           name: interop-captures
           path: interop/.captures/
           retention-days: 14
+          # .captures is a dot-directory; upload-artifact skips those by default
+          include-hidden-files: true

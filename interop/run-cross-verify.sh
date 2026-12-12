@@ -77,16 +77,37 @@ check_capture() {
         return
     fi
 
-    local malformed
-    malformed=$(tshark -r "$pcap" -Y '_ws.malformed || _ws.expert.severity == "Error"' -T fields -e frame.number 2>/dev/null)
+    # tshark reads the capture from stdin rather than via `-r "$pcap"`:
+    # Ubuntu 26.04 ships an enforcing AppArmor profile for tshark that denies
+    # opening files under hidden directories in $HOME (such as this
+    # .captures dir), failing with "You don't have permission to read the
+    # file". With stdin the shell opens the file, so the profile's path
+    # rules don't apply.
+    #
+    # Each tshark invocation's exit status is checked: previously its stderr
+    # went to /dev/null, so a tshark that could not read the file at all made
+    # the malformed-frame check pass vacuously and the count check report 0.
+    local malformed tshark_err
+    tshark_err=$(mktemp)
+    if ! malformed=$(tshark -r - -Y '_ws.malformed || _ws.expert.severity == "Error"' -T fields -e frame.number <"$pcap" 2>"$tshark_err"); then
+        fail "$label: tshark could not process $pcap: $(cat "$tshark_err")"
+        rm -f "$tshark_err"
+        return
+    fi
     if [ -n "$malformed" ]; then
         fail "$label: tshark flagged malformed/error frames: $malformed"
     else
         log "$label: no malformed/error frames"
     fi
 
-    local count
-    count=$(tshark -r "$pcap" -Y pfcp -T fields -e frame.number 2>/dev/null | wc -l)
+    local frames count
+    if ! frames=$(tshark -r - -Y pfcp -T fields -e frame.number <"$pcap" 2>"$tshark_err"); then
+        fail "$label: tshark could not process $pcap: $(cat "$tshark_err")"
+        rm -f "$tshark_err"
+        return
+    fi
+    rm -f "$tshark_err"
+    count=$(printf '%s' "$frames" | grep -c .)
     if [ "$count" -ne "$EXPECTED_PACKETS" ]; then
         fail "$label: expected $EXPECTED_PACKETS PFCP packets, tshark counted $count"
     else
