@@ -8,8 +8,8 @@ crate and does not affect the main crate's MSRV (1.87.0 stable).
 
 ## Why this crate, and what counts as a bug
 
-`CLAUDE.md` states the crate's own invariant: *"NO panics on invalid input —
-always return `Result<T, PfcpError>`."* Every fuzz target here has that as
+`AGENTS.md` states the crate's own invariant: *"No panics on wire input:
+All unmarshal/parse paths must return `Result<_, PfcpError>`."* Every fuzz target here has that as
 its only oracle: a returned `Err` is a pass, a panic or hang is a confirmed
 bug against a promise the project already makes to itself. No differential
 testing or structural assertions needed for these targets.
@@ -92,8 +92,8 @@ cargo run --manifest-path fuzz/Cargo.toml --bin seed_corpus
 ```
 
 **Important:** the pcaps this pulls from — `ethernet_session.pcap` and
-`interop/.captures/*.pcap` — are themselves gitignored, locally-generated
-artifacts (see `CLAUDE.md` → Common Untracked Files, and `interop/README.md`),
+`interop/.captures/*.pcap` — are gitignored, locally-generated
+artifacts (see [interop/README.md](../interop/README.md)),
 **not** files checked into the repo. On a fresh clone, `seed_corpus` will find
 neither and fall back to just its one synthetic seed. To get the fuller
 pcap-derived corpus (47 real messages across 24 of the 25 message types, used
@@ -154,7 +154,7 @@ cargo +nightly fuzz tmin <target> fuzz/artifacts/<target>/<crash-file>
    `fuzz/regressions/describe_lossy/fq_csid_fqdn_num_csids_underflow` was
    traced back to `FqCsid::unmarshal`). Assert the fixed function returns
    `Err` rather than panicking — this is what the project's round-trip test
-   convention (`CLAUDE.md` → Testing Strategy) already expects for
+   convention ([docs/architecture/testing-and-performance.md](../docs/architecture/testing-and-performance.md)) already expects for
    error-case coverage, so a fuzz-found bug becomes a normal regression test
    like any other.
 3. Fix the underlying `unmarshal()`/`marshal()` bug.

@@ -1,434 +1,364 @@
-# PFCP Information Element Support
+<!-- Auto-generated from src/ie/mod.rs by scripts/check-docs.py --generate-ie-table. Do not edit manually. -->
 
-This document outlines the support status of PFCP Information Elements (IEs) in this project, based on the 3GPP TS 29.244 specification.
+# Information Elements (IE) Support
 
-## Implementation Status Summary
+rs-pfcp defines **353** 3GPP TS 29.244 Release 18 `IeType` variants (plus `Unknown = 0`) in [`src/ie/mod.rs`](../../src/ie/mod.rs).
 
-**Total IE Type Variants**: 354 (complete 3GPP TS 29.244 Release 18 coverage)
-**Implemented IE Modules**: 357 individual implementation files (`src/ie/*.rs`, some files hold more than one `IeType` variant's implementation)
-**Core IEs**: 354 essential PFCP functionality
-**Test Coverage**: 3,400+ comprehensive tests (all passing)
-**Compliance Level**: 🎉 **PRODUCTION-READY 3GPP TS 29.244 Release 18 COMPLIANCE!** 🎉
+- **Zero-length payload allowlist** (`Ie::unmarshal()`): only `NetworkInstance` (22), `ApnDnn` (159), and `ForwardingPolicy` (41) permit zero-length payloads. All other zero-length IEs are rejected with `PfcpError::InvalidValue`.
+- **Vendor-specific IEs**: use `Ie::new_vendor_specific(raw_type, enterprise_id: u16, payload)`.
 
-### Implementation Highlights
-- ✅ **All essential IEs implemented** for production deployments
-- ✅ **3,400+ comprehensive tests** with 100% round-trip validation
-- ✅ **Zero warnings** in cargo fmt, clippy, and cargo doc builds
-- ✅ **3GPP compliant** F-TEID with CHOOSE/CHOOSE_ID flags
-- ✅ **Context-specific IEs** (e.g., UpdateBarWithinSessionReportResponse)
-
-## Core PFCP Information Elements (Implemented)
-
-### Session Management IEs
-| IE Name                                | Type | Status | Description |
-| -------------------------------------- | ---- | ------ | ----------- |
-| Create PDR                             | 1    | ✅ Yes  | Packet Detection Rule creation |
-| PDI                                    | 2    | ✅ Yes  | Packet Detection Information |
-| Create FAR                             | 3    | ✅ Yes  | Forwarding Action Rule creation |
-| Forwarding Parameters                  | 4    | ✅ Yes  | Traffic forwarding configuration |
-| Duplicating Parameters                 | 5    | ✅ Yes  | Traffic duplication settings |
-| Create URR                             | 6    | ✅ Yes  | Usage Reporting Rule creation |
-| Create QER                             | 7    | ✅ Yes  | QoS Enforcement Rule creation |
-| Created PDR                            | 8    | ✅ Yes  | PDR creation response with F-TEID |
-| Update PDR                             | 9    | ✅ Yes  | PDR modification |
-| Update FAR                             | 10   | ✅ Yes  | FAR modification |
-| Update Forwarding Parameters           | 11   | ✅ Yes  | Dynamic traffic steering |
-| Update BAR within Session Report Resp. | 12   | ✅ Yes  | Buffering control in reports |
-| Update URR                             | 13   | ✅ Yes  | URR modification |
-| Update QER                             | 14   | ✅ Yes  | QER modification |
-| Remove PDR                             | 15   | ✅ Yes  | PDR deletion |
-| Remove FAR                             | 16   | ✅ Yes  | FAR deletion |
-| Remove URR                             | 17   | ✅ Yes  | URR deletion |
-| Remove QER                             | 18   | ✅ Yes  | QER deletion |
-
-### Node and Association Management
-| IE Name                                | Type | Status | Description |
-| -------------------------------------- | ---- | ------ | ----------- |
-| Cause                                  | 19   | ✅ Yes  | Response cause codes |
-| Node ID                                | 60   | ✅ Yes  | Node identification (IPv4/IPv6/FQDN) |
-| F-SEID                                 | 57   | ✅ Yes  | Fully Qualified Session Endpoint ID |
-| Recovery Time Stamp                    | 96   | ✅ Yes  | Node recovery detection |
-| UP Function Features                   | 43   | ✅ Yes  | UPF capability advertisement |
-| CP Function Features                   | 89   | ✅ Yes  | SMF capability advertisement |
-
-### Traffic Processing and Identification
-| IE Name                                | Type | Status | Description |
-| -------------------------------------- | ---- | ------ | ----------- |
-| Source Interface                       | 20   | ✅ Yes  | Traffic source (Access/Core/N3/N6) |
-| Destination Interface                  | 42   | ✅ Yes  | Traffic destination |
-| F-TEID                                 | 21   | ✅ Yes  | **3GPP compliant with CHOOSE/CHOOSE_ID** |
-| Network Instance                       | 22   | ✅ Yes  | APN/DNN network identification |
-| SDF Filter                             | 23   | ✅ Yes  | Service Data Flow filtering |
-| Application ID                         | 24   | ✅ Yes  | Application identification |
-| UE IP Address                          | 93   | ✅ Yes  | User Equipment IP configuration |
-| Outer Header Removal                   | 95   | ✅ Yes  | Header decapsulation |
-
-### QoS and Traffic Control
-| IE Name                                | Type | Status | Description |
-| -------------------------------------- | ---- | ------ | ----------- |
-| Apply Action                           | 44   | ✅ Yes  | Traffic actions (FORW/DROP/BUFF/NOCP/DUPL) |
-| Gate Status                            | 25   | ✅ Yes  | QoS gate control (OPEN/CLOSED) |
-| MBR                                    | 26   | ✅ Yes  | Maximum Bit Rate |
-| GBR                                    | 27   | ✅ Yes  | Guaranteed Bit Rate |
-| QER Correlation ID                     | 28   | ✅ Yes  | QoS rule correlation |
-| Precedence                             | 29   | ✅ Yes  | Rule priority |
-| Transport Level Marking                | 30   | ✅ Yes  | DSCP marking |
-
-### Usage Reporting and Monitoring
-| IE Name                                | Type | Status | Description |
-| -------------------------------------- | ---- | ------ | ----------- |
-| Reporting Triggers                     | 37   | ✅ Yes  | Usage report trigger conditions |
-| Volume Threshold                       | 31   | ✅ Yes  | Data volume limits |
-| Time Threshold                         | 32   | ✅ Yes  | Time-based reporting |
-| Monitoring Time                        | 33   | ✅ Yes  | Monitoring period |
-| Subsequent Volume Threshold            | 34   | ✅ Yes  | Additional volume limits |
-| Subsequent Time Threshold              | 35   | ✅ Yes  | Additional time limits |
-| Inactivity Detection Time              | 36   | ✅ Yes  | Session inactivity timeout |
-| Volume Measurement                     | 66   | ✅ Yes  | Measured data volumes |
-| Duration Measurement                   | 67   | ✅ Yes  | Measured session duration |
-| Usage Report Within Session Mod. Resp. | 78   | ✅ Yes  | Usage report in modification response |
-| Usage Report Within Session Del. Resp. | 79   | ✅ Yes  | Usage report in deletion response |
-| Usage Report Within Session Report Req.| 80   | ✅ Yes  | Usage report in session report request |
-
-### Network Slicing and 5G Features (Release 18)
-| IE Name                                | Type | Status | Description |
-| -------------------------------------- | ---- | ------ | ----------- |
-| PDN Type                               | 113  | ✅ Yes  | **Connection type (IPv4/IPv6/IPv4v6/Non-IP/Ethernet)** |
-| User ID                                | 141  | ✅ Yes  | **Enhanced user identification (IMSI/IMEI/MSISDN/NAI/SUPI/GPSI)** |
-| S-NSSAI                                | 101  | ✅ Yes  | **Network slice selection** |
-| Trace Information                      | 102  | ✅ Yes  | **Network debugging and tracing** |
-| APN/DNN                                | 103  | ✅ Yes  | **Access Point Name / Data Network Name** |
-| User Plane Inactivity Timer           | 117  | ✅ Yes  | **Session management with timer controls** |
-
-### Traffic Endpoint Management (Multi-Access)
-| IE Name                                | Type | Status | Description |
-| -------------------------------------- | ---- | ------ | ----------- |
-| Create Traffic Endpoint                | 127  | ✅ Yes  | Multi-access endpoint creation |
-| Update Traffic Endpoint                | 129  | ✅ Yes  | Endpoint mobility support |
-| Remove Traffic Endpoint                | 130  | ✅ Yes  | Endpoint cleanup |
-| Traffic Endpoint ID                    | 131  | ✅ Yes  | Endpoint identification |
-
-### Additional Control and Management
-| IE Name                                | Type | Status | Description |
-| -------------------------------------- | ---- | ------ | ----------- |
-| Load Control Information               | 51   | ✅ Yes  | Network load management |
-| Overload Control Information           | 54   | ✅ Yes  | **Network resilience** |
-| Sequence Number                        | 52   | ✅ Yes  | Message sequencing |
-| Timer                                  | 55   | ✅ Yes  | Various timeout controls |
-| Metric                                 | 53   | ✅ Yes  | Performance metrics |
-| Offending IE                           | 40   | ✅ Yes  | Error reporting |
-
-### Buffering and Data Services
-| IE Name                                | Type | Status | Description |
-| -------------------------------------- | ---- | ------ | ----------- |
-| Create BAR                             | 85   | ✅ Yes  | **Buffering Action Rule creation** |
-| Update BAR                             | 86   | ✅ Yes  | **Buffering control modification** |
-| Remove BAR                             | 87   | ✅ Yes  | **BAR cleanup** |
-| BAR ID                                 | 88   | ✅ Yes  | **Buffering rule identification** |
-| DL Buffering Duration                  | 47   | ✅ Yes  | Downlink buffering time |
-| Downlink Data Service Information      | 45   | ✅ Yes  | Data service configuration |
-| Downlink Data Notification Delay       | 46   | ✅ Yes  | Notification timing |
-
-### Predefined Rules and Policy
-| IE Name                                | Type | Status | Description |
-| -------------------------------------- | ---- | ------ | ----------- |
-| Activate Predefined Rules              | 106  | ✅ Yes  | Policy rule activation |
-| Deactivate Predefined Rules            | 107  | ✅ Yes  | Policy rule deactivation |
-| Forwarding Policy                      | 41   | ✅ Yes  | Traffic forwarding policies |
-| Redirect Information                   | 38   | ✅ Yes  | Traffic redirection |
-
-### Identifier Management
-| IE Name                                | Type | Status | Description |
-| -------------------------------------- | ---- | ------ | ----------- |
-| PDR ID                                 | 56   | ✅ Yes  | Packet Detection Rule ID |
-| FAR ID                                 | 108  | ✅ Yes  | Forwarding Action Rule ID |
-| URR ID                                 | 81   | ✅ Yes  | Usage Reporting Rule ID |
-| Linked URR ID                          | 82   | ✅ Yes  | Linked Usage Reporting Rule ID |
-| QER ID                                 | 109  | ✅ Yes  | QoS Enforcement Rule ID |
-
-### Advanced QoS and Measurement IEs
-| IE Name                                | Type | Status | Description |
-| -------------------------------------- | ---- | ------ | ----------- |
-| Multiplier                             | 84   | ✅ Yes  | Usage reporting quota factor |
-| Flow Information                        | 92   | ✅ Yes  | RFC 6733 IPFilterRule packet filter rules |
-| Packet Rate                             | 94   | ✅ Yes  | Uplink/downlink packet rate limits |
-| Measurement Information                | 100  | ✅ Yes  | 8-bit measurement control flags |
-| Node Report Type                       | 101  | ✅ Yes  | 6-bit node report type flags |
-| UR-SEQN                                | 104  | ✅ Yes  | Usage report sequence number |
-| Graceful Release Period                | 112  | ✅ Yes  | Graceful PFCP association shutdown timing |
-| Paging Policy Indicator                | 116  | ✅ Yes  | QoS flow paging control |
-| Activation Time                        | 121  | ✅ Yes  | 3GPP NTP timestamp for timer activation |
-| Deactivation Time                      | 122  | ✅ Yes  | 3GPP NTP timestamp for timer deactivation |
-| Packet Rate Status                     | 193  | ✅ Yes  | Variable-length packet rate status reporting |
-| QER Control Indications                | 251  | ✅ Yes  | QoS rule control flags |
-| UP Function Features                   | 43   | ✅ Yes  | UPF capability advertisement (43+ feature flags) |
-| CP Function Features                   | 89   | ✅ Yes  | SMF/CP capability advertisement (30+ feature flags) |
-
-## Phase 4 and Phase 5 Additions
-
-### Phase 4 — Simple Scalar, Flag, and Container IEs (25 IEs)
-| IE Name                                   | Type | Description |
-| ----------------------------------------- | ---- | ----------- |
-| Aggregated URR ID                         | 120  | URR grouping reference |
-| Bridge Management Information Container   | 266  | Opaque bridge management payload |
-| Configured Time Domain                    | 321  | CTDI flag for TSN time domain |
-| Cumulative Rate Ratio Measurement         | 210  | Signed i32 (ppb) cumulative rate |
-| Cumulative Rate Ratio Threshold           | 208  | Signed i32 (ppb) rate threshold |
-| DL Buffering Suggested Packet Count       | 48   | Variable 1–2 byte packet count |
-| Extended DL Buffering Notification Policy | 346  | EDBN flag |
-| GTP-U Path Interface Type                 | 241  | N9/N3 interface type flags |
-| MBS Unicast Parameters ID                 | 309  | u16 MBS unicast ID |
-| Media Transport Protocol                  | 233  | Unspecified/RTP/SRTP enum |
-| Metadata                                  | 322  | Opaque Vec<u8> metadata |
-| Minimum Wait Time                         | 246  | u32 seconds |
-| MT-SDT Control Information                | 347  | RDSI flag |
-| Port Management Information Container     | 202  | Opaque port management payload |
-| Reporting Control Information             | 389  | UELM flag |
-| RTP Header Extension ID                   | 343  | u8 extension ID |
-| RTP Header Extension Type                 | 342  | u8 type (1 = PDU Set Marking) |
-| RTP Payload Format                        | 345  | H264/H265 enum |
-| RTP Payload Type                          | 344  | u8 masked to 7 bits |
-| Time Offset Measurement                   | 209  | Signed i64 nanoseconds |
-| Time Offset Threshold                     | 207  | Signed i64 nanoseconds |
-| TL Container                              | 336  | Opaque Vec<u8> TL container |
-| Transport Mode                            | 333  | Datagram1/Datagram2/Streaming enum |
-| UE Level Measurements Configuration      | 353  | FiveGcMeasurements/TraceAnd5GcMeasurements |
-| Vendor Specific Node Report Type          | 320  | Enterprise ID + flags byte |
-
-### Phase 5 — Medium-Complexity Leaf IEs (10 IEs)
-| IE Name                          | Type | Description |
-| -------------------------------- | ---- | ----------- |
-| Access Availability Information  | 219  | Access type + availability status (1-byte flags) |
-| DSCP to PPI Mapping Information  | 317  | PPI nibble + variable DSCP codepoints |
-| Local Ingress Tunnel             | 308  | CH/V4/V6 flags + UDP port + optional IPs |
-| N6 Routing Information           | 351  | Src/dst IPv4/IPv6/port with 6-bit flags |
-| Packet Delay Thresholds          | 245  | DL/UL/RP flags + conditional u32 thresholds (ms) |
-| QoS Monitoring Measurement       | 248  | 8-bit flags + delay/congestion/data-rate fields |
-| Remote GTP-U Peer                | 103  | V4/V6/DI/NI/RTS flags + length-prefixed DI/NI |
-| Reporting Suggestion Information | 335  | Urgency nibble + optional u32 reporting time |
-| Reporting Thresholds             | 348  | DLCI/ULCI/DLDR/ULDR flags + u16/u64 thresholds |
-| Traffic Parameter Threshold      | 325  | DL flag + optional u32 jitter threshold |
-
-### Phase 6 — Grouped IEs: Clock Drift (2 IEs)
-| IE Name                          | Type | Description |
-| -------------------------------- | ---- | ----------- |
-| Clock Drift Control Information  | 203  | Grouped IE: controls TSN clock drift monitoring (RequestedClockDriftInformation, TsnTimeDomainNumber, thresholds) |
-| Clock Drift Report               | 205  | Grouped IE: reports measured clock drift values (TsnTimeDomainNumber, TimeOffsetMeasurement, CumulativeRateRatioMeasurement) |
-
-### Phase 7 — Grouped IEs: ATSSS (15 IEs)
-| IE Name                              | Type | Description |
-| ------------------------------------ | ---- | ----------- |
-| Provide ATSSS Control Information    | 220  | Grouped IE: ATSSS control parameters for MA PDU sessions (SMF→UPF) |
-| ATSSS Control Parameters             | 221  | Grouped IE: ATSSS allocation results returned by UPF |
-| MPTCP Control Information            | 222  | Grouped IE: MPTCP proxy parameters |
-| ATSSS-LL Control Information         | 223  | Grouped IE: ATSSS-LL path parameters |
-| PMF Control Information              | 224  | Grouped IE: Performance Measurement Function parameters |
-| MPTCP Address Information            | 225  | Grouped IE: MPTCP proxy addresses |
-| ATSSS-LL Information                 | 226  | Grouped IE: ATSSS-LL allocated information |
-| PMF Address Information              | 227  | Grouped IE: PMF allocated addresses |
-| ATSSS-LL Parameters                  | 228  | Grouped IE: ATSSS-LL path parameters returned by UPF |
-| PMF Parameters                       | 229  | Grouped IE: PMF parameters returned by UPF |
-| MPTCP Parameters                     | 230  | Grouped IE: MPTCP parameters returned by UPF |
-| Link-specific Multipath IP Address   | 237  | Grouped IE: per-access IP addresses for ATSSS |
-| MPQUIC Control Information           | 356  | Grouped IE: MPQUIC proxy parameters |
-| MPQUIC Address Information           | 357  | Grouped IE: MPQUIC proxy addresses |
-| MPQUIC Parameters                    | 358  | Grouped IE: MPQUIC parameters returned by UPF |
-
-### Phase 8 — Grouped IEs: MBS Session (7 IEs)
-| IE Name                              | Type | Description |
-| ------------------------------------ | ---- | ----------- |
-| MBS Session N4mb Control Information | 300  | Grouped IE: associates MA PDU session with MBS session on N4mb (SessionEstReq) |
-| MBS Multicast Parameters             | 301  | Grouped IE: multicast forwarding parameters in Create FAR (FSSM action) |
-| Add MBS Unicast Parameters           | 302  | Grouped IE: unicast forwarding parameters in Create FAR (MBSU action) |
-| MBS Session N4mb Information         | 303  | Grouped IE: MBS session N4mb allocation result (SessionEstResp) |
-| Remove MBS Unicast Parameters        | 304  | Grouped IE: removes unicast MBS forwarding parameters in Update/Remove FAR |
-| MBS Session N4 Control Information   | 310  | Grouped IE: associates PDU session with MBS on N4 (SessionEstReq, SessionModReq) |
-| MBS Session N4 Information           | 311  | Grouped IE: MBS session N4 allocation result (SessionEstResp, SessionModResp) |
-
-### Phase 9 — Grouped IEs: L2TP Session (9 IEs)
-
-| IE Name                    | Type | Notes |
-|---|---|---|
-| LNS Address                | 280  | IPv4 or IPv6 L2TP Network Server address |
-| Tunnel Preference          | 281  | 3-octet big-endian preference value |
-| Calling Number             | 282  | UTF-8 calling station ID from LAC |
-| Called Number              | 283  | UTF-8 called station ID from LAC |
-| L2TP Session Indications   | 284  | 1-byte flags: REUIA/REDSA/RENSA |
-| DNS Server Address         | 285  | IPv4 DNS server address for L2TP session |
-| NBNS Server Address        | 286  | IPv4 NBNS server address for L2TP session |
-| Maximum Receive Unit       | 287  | u16 MRU for L2TP session |
-| L2TP Tunnel Information    | 276  | Grouped IE: LNS address + tunnel params (SessionEstReq) |
-| L2TP Session Information   | 277  | Grouped IE: per-session L2TP params (SessionEstReq) |
-| Created L2TP Session       | 279  | Grouped IE: UPF-allocated L2TP session info (SessionEstResp) |
-
-### Phase 10 — Remediation: 16 Missing IEs (5 groups)
-
-#### Group 1 — Simple Flat IEs
-| IE Name                                       | Type | Description |
-| --------------------------------------------- | ---- | ----------- |
-| MTEDT Control Information                     | 249  | 1-byte RDSI flag for MT-EDT control |
-| Thresholds                                    | 288  | RTT (u16 ms) and/or PLR (u8 %) thresholds for MAR steering |
-| Steering Mode Indicator                       | 289  | 1-byte ALBI/UEAI flags for MAR steering mode |
-| RTP Header Extension Additional Information   | 349  | 2-byte FI/PSSAI flags + optional PSSA format byte |
-
-#### Group 2 — Grouped IEs (all children pre-existing)
-| IE Name                                                     | Type | Wired into | Description |
-| ----------------------------------------------------------- | ---- | ---------- | ----------- |
-| Redundant Transmission Detection Parameters                 | 255  | PDI        | F-TEID + optional Network Instance for redundant UL |
-| Redundant Transmission Forwarding Parameters                | 270  | Forwarding Parameters | Outer Header Creation + optional Network Instance for redundant DL |
-| Transport Delay Reporting                                   | 271  | Create PDR | Remote GTP-U Peer + optional DSCP for path delay measurement |
-| TSC Management Information (Session Report Request)         | 201  | Session Report Request | Port/bridge management containers + NW-TT Port Number |
-| QoS Monitoring Report                                       | 247  | Session Report | QFI + QoS Monitoring Measurement + timestamp |
-| Traffic Parameter Measurement Report                        | 324  | Session Report | QFI + optional N6 jitter/UL periodicity + timestamp |
-
-#### Group 3 — Flat Complex IE
-| IE Name                          | Type | Description |
-| -------------------------------- | ---- | ----------- |
-| Multicast Transport Information  | 306  | Common C-TEID + IP Multicast Distribution Address + IP Source Address (variable-length, IPv4/IPv6) |
-
-#### Group 4 — Grouped IEs + CreateSrr update
-| IE Name                                           | Type | Wired into | Description |
-| ------------------------------------------------- | ---- | ---------- | ----------- |
-| QoS Monitoring per QoS Flow Control Information   | 242  | Create SRR | Multiple QFIs + RequestedQosMonitoring + ReportingFrequency + optional thresholds/periods |
-| Traffic Parameter Measurement Control Information | 323  | Create SRR | Multiple QFIs + TrafficParameterMeasurementIndication + optional period/threshold |
-
-Added `DirectReportingInformation = 295` to the `IeType` enum; typed struct added in Phase 11 (children 296–299 added to enum simultaneously).
-
-#### Group 5 — RTP Tree (bottom-up)
-| IE Name                              | Type | Wired into | Description |
-| ------------------------------------ | ---- | ---------- | ----------- |
-| RTP Header Extension Information     | 340  | Protocol Description | RTP header extension type/ID + additional information (all optional) |
-| RTP Payload Information              | 341  | Protocol Description | Multiple RTP payload types + optional format |
-| Protocol Description                 | 334  | PDI        | Media transport protocol + RTP header extension + RTP payload info |
-
-### Phase 11 — Final Rel-18 Gap Closure: 10 Missing IEs
-
-#### Simple variable-length IEs (opaque octets)
-| IE Name                    | Type | Description |
-| -------------------------- | ---- | ----------- |
-| Event Notification URI     | 296  | URI for UPF QoS event notifications to local NEF/AF (RFC 3986) |
-| Notification Correlation ID | 297 | Opaque correlation ID included in UPF event notifications |
-| Predefined Rules Name      | 299  | Name identifying predefined rule(s) in the UP function |
-| Offending IE Information   | 274  | 2-byte offending IE type + raw value bytes of the failing IE |
-
-#### Flags IEs
-| IE Name          | Type | Description |
-| ---------------- | ---- | ----------- |
-| Reporting Flags  | 298  | DUPL flag: duplicate event notifications over N4 in addition to URI |
-
-#### Complex flat IEs
-| IE Name                                    | Type | Description |
-| ------------------------------------------ | ---- | ----------- |
-| IP Address and Port Number Replacement     | 293  | Flags + optional dest/src IPv4/IPv6 addresses and port numbers |
-| DNS Query/Response Filter                  | 294  | Flags byte + Domain Name Pattern (JSON FqdnPatternMatchingRule) |
-| L2TP User Authentication                   | 278  | Proxy Authen Type + optional Name/Challenge/Response/ID fields |
-
-#### Grouped IEs
-| IE Name                          | Type | Children | Description |
-| -------------------------------- | ---- | -------- | ----------- |
-| User Plane Path Failure Report   | 102  | RemoteGtpuPeer (M, multiple) | Grouped IE in Node Report Request when UPFR bit set |
-| Direct Reporting Information     | 295  | EventNotificationUri (M), NotificationCorrelationId (C), ReportingFlags (C) | Per-SRR config for direct QoS monitoring event reporting to local NEF/AF |
-
-Also added IEs 274, 293, 294, 296, 297, 298, 299 to the `IeType` enum (previously missing).
-
-## Key Implementation Features
-
-### 🏆 3GPP TS 29.244 Release 18 Compliance
-- ✅ **Complete core session management** - Full PDR/FAR/QER/URR/BAR lifecycle
-- ✅ **Advanced packet processing** - Comprehensive traffic detection and forwarding
-- ✅ **Usage reporting and monitoring** - All trigger types and measurements
-- ✅ **Node management** - Association, capability advertisement, load control
-- ✅ **3GPP compliant F-TEID** - CHOOSE/CHOOSE_ID flags for UPF allocation
-- ✅ **Release 18 features** - Network slicing, multi-access, enhanced QoS
-- ✅ **Context-specific IEs** - Proper usage in different message contexts
-- ✅ **Production-ready** - 3,400+ comprehensive tests with 100% validation
-
-### F-TEID Implementation Highlights
-```rust
-// 3GPP TS 29.244 compliant F-TEID with CHOOSE flags
-let f_teid = FteidBuilder::new()
-    .choose_ipv4()           // UPF chooses IPv4
-    .choose_id(42)           // Correlation ID
-    .build()?;
-
-// Created PDR IEs in the response carry the UPF-allocated F-TEID
-for ie in response.ies(IeType::CreatedPdr) {
-    let created_pdr: CreatedPdr = ie.parse()?;
-    if let Some(allocated_teid) = &created_pdr.f_teid {
-        println!("PDR {} got F-TEID {:?}", created_pdr.pdr_id.value, allocated_teid);
-    }
-}
-```
-
-### Builder Pattern Implementation
-```rust
-// Comprehensive builder patterns for complex IEs
-let pdr = CreatePdrBuilder::new(pdr_id)
-    .precedence(precedence)
-    .pdi(uplink_pdi)
-    .far_id(far_id)
-    .build()?;
-
-let qer = CreateQerBuilder::new(qer_id)
-    .rate_limit(1_000_000, 2_000_000)  // 1Mbps up, 2Mbps down
-    .guaranteed_rate(500_000, 1_000_000)
-    .build()?;
-```
-
-### Message Display and Debugging
-```rust
-// Structured YAML/JSON output for all messages — both return Result<String, _>
-let yaml_output = message.to_yaml()?;
-let json_output = message.to_json_pretty()?;
-
-// All IEs automatically decoded with semantic information
-println!("{}", yaml_output); // Shows F-TEID flags, Usage Report triggers, etc.
-println!("{}", json_output);
-```
-
-## Architecture Excellence
-
-### Comprehensive Test Coverage
-- **3,400+ comprehensive tests** with 100% pass rate
-- **Round-trip serialization** validation for all IEs
-- **3GPP compliance testing** for critical IEs (F-TEID, Created PDR, etc.)
-- **Builder pattern validation** with comprehensive error checking
-- **Integration testing** for complete message workflows
-- **Edge case testing** for boundary conditions and invalid inputs
-
-### Performance Optimizations
-- **Efficient binary protocol** implementation with minimal overhead
-- **Optimized allocation** during marshal/unmarshal operations
-- **Streamlined grouped IE handling** with recursive parsing
-- **Fast TLV encoding/decoding** for all IE types
-- **Benchmark suite** for performance regression detection
-- **Production-tested** for high-throughput deployments
-
-### Developer Experience
-- **Ergonomic builder patterns** for complex IEs
-- **Type-safe flag handling** with bitflags
-- **Comprehensive error messages** with context
-- **Rich debugging support** with YAML/JSON formatting
-- **Extensive documentation** with real-world examples
-
-## Production Readiness
-
-This implementation provides **production-grade** PFCP support with:
-- ✅ **3GPP TS 29.244 Release 18 compliance** - Complete protocol implementation
-- ✅ **354 IEs** (100% Release 18 coverage) across 357 implementation modules
-- ✅ **All 25 message types** with proper IE integration
-- ✅ **3,400+ comprehensive tests** ensuring reliability
-- ✅ **High-performance implementation** with efficient binary protocol handling
-- ✅ **Builder patterns** for ergonomic API usage
-- ✅ **Rich debugging support** with YAML/JSON formatting
-- ✅ **Robust error handling** with descriptive messages
-
-The implementation supports all critical PFCP operations for 5G networks including:
-- Session establishment, modification, deletion, and reporting
-- Complete rule lifecycle (PDR/FAR/QER/URR/BAR)
-- Usage monitoring with comprehensive trigger types
-- QoS enforcement with MBR/GBR and packet rate limits
-- Network slicing with S-NSSAI support
-- Multi-access traffic steering with Traffic Endpoints
-- Node association management with capability advertisement
-- Buffering control with context-specific BAR updates
+| Type | `IeType` Variant | Module |
+|---:|---|---|
+| 1 | `CreatePdr` | [`src/ie/create_pdr.rs`](../../src/ie/create_pdr.rs) |
+| 2 | `Pdi` | [`src/ie/pdi.rs`](../../src/ie/pdi.rs) |
+| 3 | `CreateFar` | [`src/ie/create_far.rs`](../../src/ie/create_far.rs) |
+| 4 | `ForwardingParameters` | [`src/ie/forwarding_parameters.rs`](../../src/ie/forwarding_parameters.rs) |
+| 5 | `DuplicatingParameters` | [`src/ie/duplicating_parameters.rs`](../../src/ie/duplicating_parameters.rs) |
+| 6 | `CreateUrr` | [`src/ie/create_urr.rs`](../../src/ie/create_urr.rs) |
+| 7 | `CreateQer` | [`src/ie/create_qer.rs`](../../src/ie/create_qer.rs) |
+| 8 | `CreatedPdr` | [`src/ie/created_pdr.rs`](../../src/ie/created_pdr.rs) |
+| 9 | `UpdatePdr` | [`src/ie/update_pdr.rs`](../../src/ie/update_pdr.rs) |
+| 10 | `UpdateFar` | [`src/ie/update_far.rs`](../../src/ie/update_far.rs) |
+| 11 | `UpdateForwardingParameters` | [`src/ie/update_forwarding_parameters.rs`](../../src/ie/update_forwarding_parameters.rs) |
+| 12 | `UpdateBarWithinSessionReportResponse` | [`src/ie/update_bar_within_session_report_response.rs`](../../src/ie/update_bar_within_session_report_response.rs) |
+| 13 | `UpdateUrr` | [`src/ie/update_urr.rs`](../../src/ie/update_urr.rs) |
+| 14 | `UpdateQer` | [`src/ie/update_qer.rs`](../../src/ie/update_qer.rs) |
+| 15 | `RemovePdr` | [`src/ie/remove_pdr.rs`](../../src/ie/remove_pdr.rs) |
+| 16 | `RemoveFar` | [`src/ie/remove_far.rs`](../../src/ie/remove_far.rs) |
+| 17 | `RemoveUrr` | [`src/ie/remove_urr.rs`](../../src/ie/remove_urr.rs) |
+| 18 | `RemoveQer` | [`src/ie/remove_qer.rs`](../../src/ie/remove_qer.rs) |
+| 19 | `Cause` | [`src/ie/cause.rs`](../../src/ie/cause.rs) |
+| 20 | `SourceInterface` | [`src/ie/source_interface.rs`](../../src/ie/source_interface.rs) |
+| 21 | `Fteid` | [`src/ie/f_teid.rs`](../../src/ie/f_teid.rs) |
+| 22 | `NetworkInstance` | [`src/ie/network_instance.rs`](../../src/ie/network_instance.rs) |
+| 23 | `SdfFilter` | [`src/ie/sdf_filter.rs`](../../src/ie/sdf_filter.rs) |
+| 24 | `ApplicationId` | [`src/ie/application_id.rs`](../../src/ie/application_id.rs) |
+| 25 | `GateStatus` | [`src/ie/gate_status.rs`](../../src/ie/gate_status.rs) |
+| 26 | `Mbr` | [`src/ie/mbr.rs`](../../src/ie/mbr.rs) |
+| 27 | `Gbr` | [`src/ie/gbr.rs`](../../src/ie/gbr.rs) |
+| 28 | `QerCorrelationId` | [`src/ie/qer_correlation_id.rs`](../../src/ie/qer_correlation_id.rs) |
+| 29 | `Precedence` | [`src/ie/precedence.rs`](../../src/ie/precedence.rs) |
+| 30 | `TransportLevelMarking` | [`src/ie/transport_level_marking.rs`](../../src/ie/transport_level_marking.rs) |
+| 31 | `VolumeThreshold` | [`src/ie/volume_threshold.rs`](../../src/ie/volume_threshold.rs) |
+| 32 | `TimeThreshold` | [`src/ie/time_threshold.rs`](../../src/ie/time_threshold.rs) |
+| 33 | `MonitoringTime` | [`src/ie/monitoring_time.rs`](../../src/ie/monitoring_time.rs) |
+| 34 | `SubsequentVolumeThreshold` | [`src/ie/subsequent_volume_threshold.rs`](../../src/ie/subsequent_volume_threshold.rs) |
+| 35 | `SubsequentTimeThreshold` | [`src/ie/subsequent_time_threshold.rs`](../../src/ie/subsequent_time_threshold.rs) |
+| 36 | `InactivityDetectionTime` | [`src/ie/inactivity_detection_time.rs`](../../src/ie/inactivity_detection_time.rs) |
+| 37 | `ReportingTriggers` | [`src/ie/reporting_triggers.rs`](../../src/ie/reporting_triggers.rs) |
+| 38 | `RedirectInformation` | [`src/ie/redirect_information.rs`](../../src/ie/redirect_information.rs) |
+| 39 | `ReportType` | [`src/ie/report_type.rs`](../../src/ie/report_type.rs) |
+| 40 | `OffendingIe` | [`src/ie/offending_ie.rs`](../../src/ie/offending_ie.rs) |
+| 41 | `ForwardingPolicy` | [`src/ie/forwarding_policy.rs`](../../src/ie/forwarding_policy.rs) |
+| 42 | `DestinationInterface` | [`src/ie/destination_interface.rs`](../../src/ie/destination_interface.rs) |
+| 43 | `UpFunctionFeatures` | [`src/ie/up_function_features.rs`](../../src/ie/up_function_features.rs) |
+| 44 | `ApplyAction` | [`src/ie/apply_action.rs`](../../src/ie/apply_action.rs) |
+| 45 | `DownlinkDataServiceInformation` | [`src/ie/downlink_data_service_information.rs`](../../src/ie/downlink_data_service_information.rs) |
+| 46 | `DownlinkDataNotificationDelay` | [`src/ie/downlink_data_notification_delay.rs`](../../src/ie/downlink_data_notification_delay.rs) |
+| 47 | `DlBufferingDuration` | [`src/ie/dl_buffering_duration.rs`](../../src/ie/dl_buffering_duration.rs) |
+| 48 | `DlBufferingSuggestedPacketCount` | [`src/ie/dl_buffering_suggested_packet_count.rs`](../../src/ie/dl_buffering_suggested_packet_count.rs) |
+| 49 | `PfcpsmReqFlags` | [`src/ie/pfcpsm_req_flags.rs`](../../src/ie/pfcpsm_req_flags.rs) |
+| 50 | `PfcpsrrspFlags` | [`src/ie/pfcpsrrsp_flags.rs`](../../src/ie/pfcpsrrsp_flags.rs) |
+| 51 | `LoadControlInformation` | [`src/ie/load_control_information.rs`](../../src/ie/load_control_information.rs) |
+| 52 | `SequenceNumber` | [`src/ie/sequence_number.rs`](../../src/ie/sequence_number.rs) |
+| 53 | `Metric` | [`src/ie/metric.rs`](../../src/ie/metric.rs) |
+| 54 | `OverloadControlInformation` | [`src/ie/overload_control_information.rs`](../../src/ie/overload_control_information.rs) |
+| 55 | `Timer` | [`src/ie/timer.rs`](../../src/ie/timer.rs) |
+| 56 | `PdrId` | [`src/ie/pdr_id.rs`](../../src/ie/pdr_id.rs) |
+| 57 | `Fseid` | [`src/ie/fseid.rs`](../../src/ie/fseid.rs) |
+| 58 | `ApplicationIdsPfds` | [`src/ie/application_ids_pfds.rs`](../../src/ie/application_ids_pfds.rs) |
+| 59 | `PfdContext` | [`src/ie/pfd_context.rs`](../../src/ie/pfd_context.rs) |
+| 60 | `NodeId` | [`src/ie/node_id.rs`](../../src/ie/node_id.rs) |
+| 61 | `PfdContents` | [`src/ie/pfd_contents.rs`](../../src/ie/pfd_contents.rs) |
+| 62 | `MeasurementMethod` | [`src/ie/measurement_method.rs`](../../src/ie/measurement_method.rs) |
+| 63 | `UsageReportTrigger` | [`src/ie/usage_report_trigger.rs`](../../src/ie/usage_report_trigger.rs) |
+| 64 | `MeasurementPeriod` | [`src/ie/measurement_period.rs`](../../src/ie/measurement_period.rs) |
+| 65 | `FqCsid` | [`src/ie/fq_csid.rs`](../../src/ie/fq_csid.rs) |
+| 66 | `VolumeMeasurement` | [`src/ie/volume_measurement.rs`](../../src/ie/volume_measurement.rs) |
+| 67 | `DurationMeasurement` | [`src/ie/duration_measurement.rs`](../../src/ie/duration_measurement.rs) |
+| 68 | `ApplicationDetectionInformation` | [`src/ie/application_detection_information.rs`](../../src/ie/application_detection_information.rs) |
+| 69 | `TimeOfFirstPacket` | [`src/ie/time_of_first_packet.rs`](../../src/ie/time_of_first_packet.rs) |
+| 70 | `TimeOfLastPacket` | [`src/ie/time_of_last_packet.rs`](../../src/ie/time_of_last_packet.rs) |
+| 71 | `QuotaHoldingTime` | [`src/ie/quota_holding_time.rs`](../../src/ie/quota_holding_time.rs) |
+| 72 | `DroppedDlTrafficThreshold` | [`src/ie/dropped_dl_traffic_threshold.rs`](../../src/ie/dropped_dl_traffic_threshold.rs) |
+| 73 | `VolumeQuota` | [`src/ie/volume_quota.rs`](../../src/ie/volume_quota.rs) |
+| 74 | `TimeQuota` | [`src/ie/time_quota.rs`](../../src/ie/time_quota.rs) |
+| 75 | `StartTime` | [`src/ie/start_time.rs`](../../src/ie/start_time.rs) |
+| 76 | `EndTime` | [`src/ie/end_time.rs`](../../src/ie/end_time.rs) |
+| 77 | `QueryUrr` | [`src/ie/query_urr.rs`](../../src/ie/query_urr.rs) |
+| 78 | `UsageReportWithinSessionModificationResponse` | [`src/ie/usage_report_smr.rs`](../../src/ie/usage_report_smr.rs) |
+| 79 | `UsageReportWithinSessionDeletionResponse` | [`src/ie/usage_report_sdr.rs`](../../src/ie/usage_report_sdr.rs) |
+| 80 | `UsageReportWithinSessionReportRequest` | [`src/ie/usage_report_srr.rs`](../../src/ie/usage_report_srr.rs) |
+| 81 | `UrrId` | [`src/ie/urr_id.rs`](../../src/ie/urr_id.rs) |
+| 82 | `LinkedUrrId` | [`src/ie/linked_urr_id.rs`](../../src/ie/linked_urr_id.rs) |
+| 83 | `DownlinkDataReport` | [`src/ie/downlink_data_report.rs`](../../src/ie/downlink_data_report.rs) |
+| 84 | `OuterHeaderCreation` | [`src/ie/outer_header_creation.rs`](../../src/ie/outer_header_creation.rs) |
+| 85 | `CreateBar` | [`src/ie/create_bar.rs`](../../src/ie/create_bar.rs) |
+| 86 | `UpdateBar` | [`src/ie/update_bar.rs`](../../src/ie/update_bar.rs) |
+| 87 | `RemoveBar` | [`src/ie/remove_bar.rs`](../../src/ie/remove_bar.rs) |
+| 88 | `BarId` | [`src/ie/bar_id.rs`](../../src/ie/bar_id.rs) |
+| 89 | `CpFunctionFeatures` | [`src/ie/cp_function_features.rs`](../../src/ie/cp_function_features.rs) |
+| 90 | `UsageInformation` | [`src/ie/usage_information.rs`](../../src/ie/usage_information.rs) |
+| 91 | `ApplicationInstanceId` | [`src/ie/application_instance_id.rs`](../../src/ie/application_instance_id.rs) |
+| 92 | `FlowInformation` | [`src/ie/flow_information.rs`](../../src/ie/flow_information.rs) |
+| 93 | `UeIpAddress` | [`src/ie/ue_ip_address.rs`](../../src/ie/ue_ip_address.rs) |
+| 94 | `PacketRate` | [`src/ie/packet_rate.rs`](../../src/ie/packet_rate.rs) |
+| 95 | `OuterHeaderRemoval` | [`src/ie/outer_header_removal.rs`](../../src/ie/outer_header_removal.rs) |
+| 96 | `RecoveryTimeStamp` | [`src/ie/recovery_time_stamp.rs`](../../src/ie/recovery_time_stamp.rs) |
+| 97 | `DlFlowLevelMarking` | [`src/ie/dl_flow_level_marking.rs`](../../src/ie/dl_flow_level_marking.rs) |
+| 98 | `HeaderEnrichment` | [`src/ie/header_enrichment.rs`](../../src/ie/header_enrichment.rs) |
+| 99 | `ErrorIndicationReport` | [`src/ie/error_indication_report.rs`](../../src/ie/error_indication_report.rs) |
+| 100 | `MeasurementInformation` | [`src/ie/measurement_information.rs`](../../src/ie/measurement_information.rs) |
+| 101 | `NodeReportType` | [`src/ie/node_report_type.rs`](../../src/ie/node_report_type.rs) |
+| 102 | `UserPlanePathFailureReport` | [`src/ie/user_plane_path_failure_report.rs`](../../src/ie/user_plane_path_failure_report.rs) |
+| 103 | `RemoteGtpuPeer` | [`src/ie/remote_gtpu_peer.rs`](../../src/ie/remote_gtpu_peer.rs) |
+| 104 | `UrSeqn` | [`src/ie/ur_seqn.rs`](../../src/ie/ur_seqn.rs) |
+| 105 | `UpdateDuplicatingParameters` | [`src/ie/update_duplicating_parameters.rs`](../../src/ie/update_duplicating_parameters.rs) |
+| 106 | `ActivatePredefinedRules` | [`src/ie/activate_predefined_rules.rs`](../../src/ie/activate_predefined_rules.rs) |
+| 107 | `DeactivatePredefinedRules` | [`src/ie/deactivate_predefined_rules.rs`](../../src/ie/deactivate_predefined_rules.rs) |
+| 108 | `FarId` | [`src/ie/far_id.rs`](../../src/ie/far_id.rs) |
+| 109 | `QerId` | [`src/ie/qer_id.rs`](../../src/ie/qer_id.rs) |
+| 110 | `OciFlags` | [`src/ie/oci_flags.rs`](../../src/ie/oci_flags.rs) |
+| 111 | `PfcpAssociationReleaseRequest` | [`src/ie/pfcp_association_release_request.rs`](../../src/ie/pfcp_association_release_request.rs) |
+| 112 | `GracefulReleasePeriod` | [`src/ie/graceful_release_period.rs`](../../src/ie/graceful_release_period.rs) |
+| 113 | `PdnType` | [`src/ie/pdn_type.rs`](../../src/ie/pdn_type.rs) |
+| 114 | `FailedRuleId` | [`src/ie/failed_rule_id.rs`](../../src/ie/failed_rule_id.rs) |
+| 115 | `TimeQuotaMechanism` | [`src/ie/time_quota_mechanism.rs`](../../src/ie/time_quota_mechanism.rs) |
+| 116 | `UserPlaneIpResourceInformation` | — (enum only; legacy Rel-15) |
+| 117 | `UserPlaneInactivityTimer` | [`src/ie/user_plane_inactivity_timer.rs`](../../src/ie/user_plane_inactivity_timer.rs) |
+| 118 | `AggregatedUrrs` | [`src/ie/aggregated_urrs.rs`](../../src/ie/aggregated_urrs.rs) |
+| 119 | `Multiplier` | [`src/ie/multiplier.rs`](../../src/ie/multiplier.rs) |
+| 120 | `AggregatedUrrId` | [`src/ie/aggregated_urr_id.rs`](../../src/ie/aggregated_urr_id.rs) |
+| 121 | `SubsequentVolumeQuota` | [`src/ie/subsequent_volume_quota.rs`](../../src/ie/subsequent_volume_quota.rs) |
+| 122 | `SubsequentTimeQuota` | [`src/ie/subsequent_time_quota.rs`](../../src/ie/subsequent_time_quota.rs) |
+| 123 | `Rqi` | [`src/ie/rqi.rs`](../../src/ie/rqi.rs) |
+| 124 | `Qfi` | [`src/ie/qfi.rs`](../../src/ie/qfi.rs) |
+| 125 | `QueryUrrReference` | [`src/ie/query_urr_reference.rs`](../../src/ie/query_urr_reference.rs) |
+| 126 | `AdditionalUsageReportsInformation` | [`src/ie/additional_usage_reports_information.rs`](../../src/ie/additional_usage_reports_information.rs) |
+| 127 | `CreateTrafficEndpoint` | [`src/ie/create_traffic_endpoint.rs`](../../src/ie/create_traffic_endpoint.rs) |
+| 128 | `CreatedTrafficEndpoint` | [`src/ie/created_traffic_endpoint.rs`](../../src/ie/created_traffic_endpoint.rs) |
+| 129 | `UpdateTrafficEndpoint` | [`src/ie/update_traffic_endpoint.rs`](../../src/ie/update_traffic_endpoint.rs) |
+| 130 | `RemoveTrafficEndpoint` | [`src/ie/remove_traffic_endpoint.rs`](../../src/ie/remove_traffic_endpoint.rs) |
+| 131 | `TrafficEndpointId` | [`src/ie/traffic_endpoint_id.rs`](../../src/ie/traffic_endpoint_id.rs) |
+| 132 | `EthernetPacketFilter` | [`src/ie/ethernet_packet_filter.rs`](../../src/ie/ethernet_packet_filter.rs) |
+| 133 | `MacAddress` | [`src/ie/mac_address.rs`](../../src/ie/mac_address.rs) |
+| 134 | `CTag` | [`src/ie/c_tag.rs`](../../src/ie/c_tag.rs) |
+| 135 | `STag` | [`src/ie/s_tag.rs`](../../src/ie/s_tag.rs) |
+| 136 | `Ethertype` | [`src/ie/ethertype.rs`](../../src/ie/ethertype.rs) |
+| 137 | `Proxying` | [`src/ie/proxying.rs`](../../src/ie/proxying.rs) |
+| 138 | `EthernetFilterId` | [`src/ie/ethernet_filter_id.rs`](../../src/ie/ethernet_filter_id.rs) |
+| 139 | `EthernetFilterProperties` | [`src/ie/ethernet_filter_properties.rs`](../../src/ie/ethernet_filter_properties.rs) |
+| 140 | `SuggestedBufferingPacketsCount` | [`src/ie/suggested_buffering_packets_count.rs`](../../src/ie/suggested_buffering_packets_count.rs) |
+| 141 | `UserId` | [`src/ie/user_id.rs`](../../src/ie/user_id.rs) |
+| 142 | `EthernetPduSessionInformation` | [`src/ie/ethernet_pdu_session_information.rs`](../../src/ie/ethernet_pdu_session_information.rs) |
+| 143 | `EthernetTrafficInformation` | [`src/ie/ethernet_traffic_information.rs`](../../src/ie/ethernet_traffic_information.rs) |
+| 144 | `MacAddressesDetected` | [`src/ie/mac_addresses_detected.rs`](../../src/ie/mac_addresses_detected.rs) |
+| 145 | `MacAddressesRemoved` | [`src/ie/mac_addresses_removed.rs`](../../src/ie/mac_addresses_removed.rs) |
+| 146 | `EthernetInactivityTimer` | [`src/ie/ethernet_inactivity_timer.rs`](../../src/ie/ethernet_inactivity_timer.rs) |
+| 147 | `AdditionalMonitoringTime` | [`src/ie/additional_monitoring_time.rs`](../../src/ie/additional_monitoring_time.rs) |
+| 148 | `EventQuota` | [`src/ie/event_quota.rs`](../../src/ie/event_quota.rs) |
+| 149 | `EventThreshold` | [`src/ie/event_threshold.rs`](../../src/ie/event_threshold.rs) |
+| 150 | `SubsequentEventQuota` | [`src/ie/subsequent_event_quota.rs`](../../src/ie/subsequent_event_quota.rs) |
+| 151 | `SubsequentEventThreshold` | [`src/ie/subsequent_event_threshold.rs`](../../src/ie/subsequent_event_threshold.rs) |
+| 152 | `TraceInformation` | [`src/ie/trace_information.rs`](../../src/ie/trace_information.rs) |
+| 153 | `FramedRoute` | [`src/ie/framed_route.rs`](../../src/ie/framed_route.rs) |
+| 154 | `FramedRouting` | [`src/ie/framed_routing.rs`](../../src/ie/framed_routing.rs) |
+| 155 | `FramedIpv6Route` | [`src/ie/framed_ipv6_route.rs`](../../src/ie/framed_ipv6_route.rs) |
+| 156 | `EventTimeStamp` | [`src/ie/event_time_stamp.rs`](../../src/ie/event_time_stamp.rs) |
+| 157 | `AveragingWindow` | [`src/ie/averaging_window.rs`](../../src/ie/averaging_window.rs) |
+| 158 | `PagingPolicyIndicator` | [`src/ie/paging_policy_indicator.rs`](../../src/ie/paging_policy_indicator.rs) |
+| 159 | `ApnDnn` | [`src/ie/apn_dnn.rs`](../../src/ie/apn_dnn.rs) |
+| 160 | `TgppInterfaceType` | [`src/ie/three_gpp_interface_type.rs`](../../src/ie/three_gpp_interface_type.rs) |
+| 161 | `PfcpsrReqFlags` | [`src/ie/pfcpsr_req_flags.rs`](../../src/ie/pfcpsr_req_flags.rs) |
+| 162 | `PfcpauReqFlags` | [`src/ie/pfcpau_req_flags.rs`](../../src/ie/pfcpau_req_flags.rs) |
+| 163 | `ActivationTime` | [`src/ie/activation_time.rs`](../../src/ie/activation_time.rs) |
+| 164 | `DeactivationTime` | [`src/ie/deactivation_time.rs`](../../src/ie/deactivation_time.rs) |
+| 165 | `CreateMar` | [`src/ie/create_mar.rs`](../../src/ie/create_mar.rs) |
+| 166 | `TgppAccessForwardingActionInformation` | [`src/ie/tgpp_access_forwarding_action_information.rs`](../../src/ie/tgpp_access_forwarding_action_information.rs) |
+| 167 | `NonTgppAccessForwardingActionInformation` | [`src/ie/non_tgpp_access_forwarding_action_information.rs`](../../src/ie/non_tgpp_access_forwarding_action_information.rs) |
+| 168 | `RemoveMar` | [`src/ie/remove_mar.rs`](../../src/ie/remove_mar.rs) |
+| 169 | `UpdateMar` | [`src/ie/update_mar.rs`](../../src/ie/update_mar.rs) |
+| 170 | `MarId` | [`src/ie/mar_id.rs`](../../src/ie/mar_id.rs) |
+| 171 | `SteeringFunctionality` | [`src/ie/steering_functionality.rs`](../../src/ie/steering_functionality.rs) |
+| 172 | `SteeringMode` | [`src/ie/steering_mode.rs`](../../src/ie/steering_mode.rs) |
+| 173 | `Weight` | [`src/ie/weight.rs`](../../src/ie/weight.rs) |
+| 174 | `Priority` | [`src/ie/priority.rs`](../../src/ie/priority.rs) |
+| 175 | `UpdateTgppAccessForwardingActionInformation` | [`src/ie/update_tgpp_access_forwarding_action_information.rs`](../../src/ie/update_tgpp_access_forwarding_action_information.rs) |
+| 176 | `UpdateNonTgppAccessForwardingActionInformation` | [`src/ie/update_non_tgpp_access_forwarding_action_information.rs`](../../src/ie/update_non_tgpp_access_forwarding_action_information.rs) |
+| 177 | `UeIpAddressPoolIdentity` | [`src/ie/ue_ip_address_pool_identity.rs`](../../src/ie/ue_ip_address_pool_identity.rs) |
+| 178 | `AlternativeSmfIpAddress` | [`src/ie/alternative_smf_ip_address.rs`](../../src/ie/alternative_smf_ip_address.rs) |
+| 179 | `PacketReplicationAndDetectionCarryOnInformation` | [`src/ie/packet_replication_and_detection_carry_on_information.rs`](../../src/ie/packet_replication_and_detection_carry_on_information.rs) |
+| 180 | `SmfSetId` | [`src/ie/smf_set_id.rs`](../../src/ie/smf_set_id.rs) |
+| 181 | `QuotaValidityTime` | [`src/ie/quota_validity_time.rs`](../../src/ie/quota_validity_time.rs) |
+| 182 | `NumberOfReports` | [`src/ie/number_of_reports.rs`](../../src/ie/number_of_reports.rs) |
+| 183 | `PfcpSessionRetentionInformation` | [`src/ie/pfcp_session_retention_information.rs`](../../src/ie/pfcp_session_retention_information.rs) |
+| 184 | `PfcpasRspFlags` | [`src/ie/pfcpas_rsp_flags.rs`](../../src/ie/pfcpas_rsp_flags.rs) |
+| 185 | `CpPfcpEntityIpAddress` | [`src/ie/cp_pfcp_entity_ip_address.rs`](../../src/ie/cp_pfcp_entity_ip_address.rs) |
+| 186 | `PfcpseReqFlags` | [`src/ie/pfcpse_req_flags.rs`](../../src/ie/pfcpse_req_flags.rs) |
+| 187 | `UserPlanePathRecoveryReport` | [`src/ie/user_plane_path_recovery_report.rs`](../../src/ie/user_plane_path_recovery_report.rs) |
+| 188 | `IpMulticastAddressingInfo` | [`src/ie/ip_multicast_addressing_info.rs`](../../src/ie/ip_multicast_addressing_info.rs) |
+| 189 | `JoinIpMulticastInformationWithinUsageReport` | [`src/ie/join_ip_multicast_information_within_usage_report.rs`](../../src/ie/join_ip_multicast_information_within_usage_report.rs) |
+| 190 | `LeaveIpMulticastInformationWithinUsageReport` | [`src/ie/leave_ip_multicast_information_within_usage_report.rs`](../../src/ie/leave_ip_multicast_information_within_usage_report.rs) |
+| 191 | `IpMulticastAddress` | [`src/ie/ip_multicast_address.rs`](../../src/ie/ip_multicast_address.rs) |
+| 192 | `SourceIpAddress` | [`src/ie/source_ip_address.rs`](../../src/ie/source_ip_address.rs) |
+| 193 | `PacketRateStatus` | [`src/ie/packet_rate_status.rs`](../../src/ie/packet_rate_status.rs) |
+| 194 | `CreateBridgeInfoForTsc` | [`src/ie/create_bridge_info_for_tsc.rs`](../../src/ie/create_bridge_info_for_tsc.rs) |
+| 195 | `CreatedBridgeInfoForTsc` | [`src/ie/created_bridge_info_for_tsc.rs`](../../src/ie/created_bridge_info_for_tsc.rs) |
+| 196 | `DsttPortNumber` | [`src/ie/dstt_port_number.rs`](../../src/ie/dstt_port_number.rs) |
+| 197 | `NwttPortNumber` | [`src/ie/nwtt_port_number.rs`](../../src/ie/nwtt_port_number.rs) |
+| 198 | `TsnBridgeId` | [`src/ie/tsn_bridge_id.rs`](../../src/ie/tsn_bridge_id.rs) |
+| 199 | `TscManagementInformationWithinSessionModificationRequest` | [`src/ie/tsc_management_information_within_session_modification_request.rs`](../../src/ie/tsc_management_information_within_session_modification_request.rs) |
+| 200 | `TscManagementInformationWithinSessionModificationResponse` | [`src/ie/tsc_management_information_within_session_modification_response.rs`](../../src/ie/tsc_management_information_within_session_modification_response.rs) |
+| 201 | `TscManagementInformationWithinSessionReportRequest` | [`src/ie/tsc_management_information_within_session_report_request.rs`](../../src/ie/tsc_management_information_within_session_report_request.rs) |
+| 202 | `PortManagementInformationContainer` | [`src/ie/port_management_information_container.rs`](../../src/ie/port_management_information_container.rs) |
+| 203 | `ClockDriftControlInformation` | [`src/ie/clock_drift_control_information.rs`](../../src/ie/clock_drift_control_information.rs) |
+| 204 | `RequestedClockDriftInformation` | [`src/ie/requested_clock_drift_information.rs`](../../src/ie/requested_clock_drift_information.rs) |
+| 205 | `ClockDriftReport` | [`src/ie/clock_drift_report.rs`](../../src/ie/clock_drift_report.rs) |
+| 206 | `TsnTimeDomainNumber` | [`src/ie/tsn_time_domain_number.rs`](../../src/ie/tsn_time_domain_number.rs) |
+| 207 | `TimeOffsetThreshold` | [`src/ie/time_offset_threshold.rs`](../../src/ie/time_offset_threshold.rs) |
+| 208 | `CumulativeRateRatioThreshold` | [`src/ie/cumulative_rate_ratio_threshold.rs`](../../src/ie/cumulative_rate_ratio_threshold.rs) |
+| 209 | `TimeOffsetMeasurement` | [`src/ie/time_offset_measurement.rs`](../../src/ie/time_offset_measurement.rs) |
+| 210 | `CumulativeRateRatioMeasurement` | [`src/ie/cumulative_rate_ratio_measurement.rs`](../../src/ie/cumulative_rate_ratio_measurement.rs) |
+| 211 | `RemoveSrr` | [`src/ie/remove_srr.rs`](../../src/ie/remove_srr.rs) |
+| 212 | `CreateSrr` | [`src/ie/create_srr.rs`](../../src/ie/create_srr.rs) |
+| 213 | `UpdateSrr` | [`src/ie/update_srr.rs`](../../src/ie/update_srr.rs) |
+| 214 | `SessionReport` | [`src/ie/session_report.rs`](../../src/ie/session_report.rs) |
+| 215 | `SrrId` | [`src/ie/srr_id.rs`](../../src/ie/srr_id.rs) |
+| 216 | `AccessAvailabilityControlInformation` | [`src/ie/access_availability_control_information.rs`](../../src/ie/access_availability_control_information.rs) |
+| 217 | `RequestedAccessAvailabilityInformation` | [`src/ie/requested_access_availability_information.rs`](../../src/ie/requested_access_availability_information.rs) |
+| 218 | `AccessAvailabilityReport` | [`src/ie/access_availability_report.rs`](../../src/ie/access_availability_report.rs) |
+| 219 | `AccessAvailabilityInformation` | [`src/ie/access_availability_information.rs`](../../src/ie/access_availability_information.rs) |
+| 220 | `ProvideAtsssControlInformation` | [`src/ie/provide_atsss_control_information.rs`](../../src/ie/provide_atsss_control_information.rs) |
+| 221 | `AtsssControlParameters` | [`src/ie/atsss_control_parameters.rs`](../../src/ie/atsss_control_parameters.rs) |
+| 222 | `MptcpControlInformation` | [`src/ie/mptcp_control_information.rs`](../../src/ie/mptcp_control_information.rs) |
+| 223 | `AtsssLlControlInformation` | [`src/ie/atsss_ll_control_information.rs`](../../src/ie/atsss_ll_control_information.rs) |
+| 224 | `PmfControlInformation` | [`src/ie/pmf_control_information.rs`](../../src/ie/pmf_control_information.rs) |
+| 225 | `MptcpParameters` | [`src/ie/mptcp_parameters.rs`](../../src/ie/mptcp_parameters.rs) |
+| 226 | `AtsssLlParameters` | [`src/ie/atsss_ll_parameters.rs`](../../src/ie/atsss_ll_parameters.rs) |
+| 227 | `PmfParameters` | [`src/ie/pmf_parameters.rs`](../../src/ie/pmf_parameters.rs) |
+| 228 | `MptcpAddressInformation` | [`src/ie/mptcp_address_information.rs`](../../src/ie/mptcp_address_information.rs) |
+| 229 | `UeLinkSpecificIpAddress` | [`src/ie/link_specific_multipath_ip_address.rs`](../../src/ie/link_specific_multipath_ip_address.rs) |
+| 230 | `PmfAddressInformation` | [`src/ie/pmf_address_information.rs`](../../src/ie/pmf_address_information.rs) |
+| 231 | `AtsssLlInformation` | [`src/ie/atsss_ll_information.rs`](../../src/ie/atsss_ll_information.rs) |
+| 232 | `DataNetworkAccessIdentifier` | [`src/ie/data_network_access_identifier.rs`](../../src/ie/data_network_access_identifier.rs) |
+| 233 | `UeIpAddressPoolInformation` | [`src/ie/ue_ip_address_pool_information.rs`](../../src/ie/ue_ip_address_pool_information.rs) |
+| 234 | `AveragePacketDelay` | [`src/ie/average_packet_delay.rs`](../../src/ie/average_packet_delay.rs) |
+| 235 | `MinimumPacketDelay` | [`src/ie/minimum_packet_delay.rs`](../../src/ie/minimum_packet_delay.rs) |
+| 236 | `MaximumPacketDelay` | [`src/ie/maximum_packet_delay.rs`](../../src/ie/maximum_packet_delay.rs) |
+| 237 | `QosReportTrigger` | [`src/ie/qos_report_trigger.rs`](../../src/ie/qos_report_trigger.rs) |
+| 238 | `GtpuPathQosControlInformation` | [`src/ie/gtpu_path_qos_control_information.rs`](../../src/ie/gtpu_path_qos_control_information.rs) |
+| 239 | `GtpuPathQosReport` | [`src/ie/gtpu_path_qos_report.rs`](../../src/ie/gtpu_path_qos_report.rs) |
+| 240 | `QosInformationInGtpuPathQosReport` | [`src/ie/qos_information_in_gtpu_path_qos_report.rs`](../../src/ie/qos_information_in_gtpu_path_qos_report.rs) |
+| 241 | `GtpuPathInterfaceType` | [`src/ie/gtpu_path_interface_type.rs`](../../src/ie/gtpu_path_interface_type.rs) |
+| 242 | `QosMonitoringPerQosFlowControlInformation` | [`src/ie/qos_monitoring_per_qos_flow_control_information.rs`](../../src/ie/qos_monitoring_per_qos_flow_control_information.rs) |
+| 243 | `RequestedQosMonitoring` | [`src/ie/requested_qos_monitoring.rs`](../../src/ie/requested_qos_monitoring.rs) |
+| 244 | `ReportingFrequency` | [`src/ie/reporting_frequency.rs`](../../src/ie/reporting_frequency.rs) |
+| 245 | `PacketDelayThresholds` | [`src/ie/packet_delay_thresholds.rs`](../../src/ie/packet_delay_thresholds.rs) |
+| 246 | `MinimumWaitTime` | [`src/ie/minimum_wait_time.rs`](../../src/ie/minimum_wait_time.rs) |
+| 247 | `QosMonitoringReport` | [`src/ie/qos_monitoring_report.rs`](../../src/ie/qos_monitoring_report.rs) |
+| 248 | `QosMonitoringMeasurement` | [`src/ie/qos_monitoring_measurement.rs`](../../src/ie/qos_monitoring_measurement.rs) |
+| 249 | `MtedtControlInformation` | [`src/ie/mtedt_control_information.rs`](../../src/ie/mtedt_control_information.rs) |
+| 250 | `DlDataPacketsSize` | [`src/ie/dl_data_packets_size.rs`](../../src/ie/dl_data_packets_size.rs) |
+| 251 | `QerControlIndications` | [`src/ie/qer_control_indications.rs`](../../src/ie/qer_control_indications.rs) |
+| 252 | `PacketRateStatusReport` | [`src/ie/packet_rate_status_report.rs`](../../src/ie/packet_rate_status_report.rs) |
+| 253 | `NfInstanceId` | [`src/ie/nf_instance_id.rs`](../../src/ie/nf_instance_id.rs) |
+| 254 | `EthernetContextInformation` | [`src/ie/ethernet_context_information.rs`](../../src/ie/ethernet_context_information.rs) |
+| 255 | `RedundantTransmissionParameters` | [`src/ie/redundant_transmission_parameters.rs`](../../src/ie/redundant_transmission_parameters.rs) |
+| 256 | `UpdatedPdr` | [`src/ie/updated_pdr.rs`](../../src/ie/updated_pdr.rs) |
+| 257 | `Snssai` | [`src/ie/snssai.rs`](../../src/ie/snssai.rs) |
+| 258 | `IpVersion` | [`src/ie/ip_version.rs`](../../src/ie/ip_version.rs) |
+| 259 | `PfcpasReqFlags` | [`src/ie/pfcpas_req_flags.rs`](../../src/ie/pfcpas_req_flags.rs) |
+| 260 | `DataStatus` | [`src/ie/data_status.rs`](../../src/ie/data_status.rs) |
+| 261 | `ProvideRdsConfigurationInformation` | [`src/ie/provide_rds_configuration_information.rs`](../../src/ie/provide_rds_configuration_information.rs) |
+| 262 | `RdsConfigurationInformation` | [`src/ie/rds_configuration_information.rs`](../../src/ie/rds_configuration_information.rs) |
+| 263 | `QueryPacketRateStatusWithinSessionModificationRequest` | [`src/ie/query_packet_rate_status_within_session_modification_request.rs`](../../src/ie/query_packet_rate_status_within_session_modification_request.rs) |
+| 264 | `PacketRateStatusReportWithinSessionModificationResponse` | [`src/ie/packet_rate_status_report_within_session_modification_response.rs`](../../src/ie/packet_rate_status_report_within_session_modification_response.rs) |
+| 265 | `MptcpApplicableIndication` | [`src/ie/mptcp_applicable_indication.rs`](../../src/ie/mptcp_applicable_indication.rs) |
+| 266 | `BridgeManagementInformationContainer` | [`src/ie/bridge_management_information_container.rs`](../../src/ie/bridge_management_information_container.rs) |
+| 267 | `UeIpAddressUsageInformation` | [`src/ie/ue_ip_address_usage_information.rs`](../../src/ie/ue_ip_address_usage_information.rs) |
+| 268 | `NumberOfUeIpAddresses` | [`src/ie/number_of_ue_ip_addresses.rs`](../../src/ie/number_of_ue_ip_addresses.rs) |
+| 269 | `ValidityTimer` | [`src/ie/validity_timer.rs`](../../src/ie/validity_timer.rs) |
+| 270 | `RedundantTransmissionForwardingParameters` | [`src/ie/redundant_transmission_forwarding_parameters.rs`](../../src/ie/redundant_transmission_forwarding_parameters.rs) |
+| 271 | `TransportDelayReporting` | [`src/ie/transport_delay_reporting.rs`](../../src/ie/transport_delay_reporting.rs) |
+| 272 | `PartialFailureInformation` | [`src/ie/partial_failure_information.rs`](../../src/ie/partial_failure_information.rs) |
+| 274 | `OffendingIeInformation` | [`src/ie/offending_ie_information.rs`](../../src/ie/offending_ie_information.rs) |
+| 275 | `RatType` | [`src/ie/rat_type.rs`](../../src/ie/rat_type.rs) |
+| 276 | `L2tpTunnelInformation` | [`src/ie/l2tp_tunnel_information.rs`](../../src/ie/l2tp_tunnel_information.rs) |
+| 277 | `L2tpSessionInformation` | [`src/ie/l2tp_session_information.rs`](../../src/ie/l2tp_session_information.rs) |
+| 278 | `L2tpUserAuthentication` | [`src/ie/l2tp_user_authentication.rs`](../../src/ie/l2tp_user_authentication.rs) |
+| 279 | `CreatedL2tpSession` | [`src/ie/created_l2tp_session.rs`](../../src/ie/created_l2tp_session.rs) |
+| 280 | `LnsAddress` | [`src/ie/lns_address.rs`](../../src/ie/lns_address.rs) |
+| 281 | `TunnelPreference` | [`src/ie/tunnel_preference.rs`](../../src/ie/tunnel_preference.rs) |
+| 282 | `CallingNumber` | [`src/ie/calling_number.rs`](../../src/ie/calling_number.rs) |
+| 283 | `CalledNumber` | [`src/ie/called_number.rs`](../../src/ie/called_number.rs) |
+| 284 | `L2tpSessionIndications` | [`src/ie/l2tp_session_indications.rs`](../../src/ie/l2tp_session_indications.rs) |
+| 285 | `DnsServerAddress` | [`src/ie/dns_server_address.rs`](../../src/ie/dns_server_address.rs) |
+| 286 | `NbnsServerAddress` | [`src/ie/nbns_server_address.rs`](../../src/ie/nbns_server_address.rs) |
+| 287 | `MaximumReceiveUnit` | [`src/ie/maximum_receive_unit.rs`](../../src/ie/maximum_receive_unit.rs) |
+| 288 | `Thresholds` | [`src/ie/thresholds.rs`](../../src/ie/thresholds.rs) |
+| 289 | `SteeringModeIndicator` | [`src/ie/steering_mode_indicator.rs`](../../src/ie/steering_mode_indicator.rs) |
+| 290 | `PfcpSessionChangeInfo` | [`src/ie/pfcp_session_change_info.rs`](../../src/ie/pfcp_session_change_info.rs) |
+| 291 | `GroupId` | [`src/ie/group_id.rs`](../../src/ie/group_id.rs) |
+| 292 | `CpIpAddress` | [`src/ie/cp_ip_address.rs`](../../src/ie/cp_ip_address.rs) |
+| 293 | `IpAddressAndPortNumberReplacement` | [`src/ie/ip_address_and_port_number_replacement.rs`](../../src/ie/ip_address_and_port_number_replacement.rs) |
+| 294 | `DnsQueryResponseFilter` | [`src/ie/dns_query_response_filter.rs`](../../src/ie/dns_query_response_filter.rs) |
+| 295 | `DirectReportingInformation` | [`src/ie/direct_reporting_information.rs`](../../src/ie/direct_reporting_information.rs) |
+| 296 | `EventNotificationUri` | [`src/ie/event_notification_uri.rs`](../../src/ie/event_notification_uri.rs) |
+| 297 | `NotificationCorrelationId` | [`src/ie/notification_correlation_id.rs`](../../src/ie/notification_correlation_id.rs) |
+| 298 | `ReportingFlags` | [`src/ie/reporting_flags.rs`](../../src/ie/reporting_flags.rs) |
+| 299 | `PredefinedRulesName` | [`src/ie/predefined_rules_name.rs`](../../src/ie/predefined_rules_name.rs) |
+| 300 | `MbsSessionN4mbControlInformation` | [`src/ie/mbs_session_n4mb_control_information.rs`](../../src/ie/mbs_session_n4mb_control_information.rs) |
+| 301 | `MbsMulticastParameters` | [`src/ie/mbs_multicast_parameters.rs`](../../src/ie/mbs_multicast_parameters.rs) |
+| 302 | `AddMbsUnicastParameters` | [`src/ie/add_mbs_unicast_parameters.rs`](../../src/ie/add_mbs_unicast_parameters.rs) |
+| 303 | `MbsSessionN4mbInformation` | [`src/ie/mbs_session_n4mb_information.rs`](../../src/ie/mbs_session_n4mb_information.rs) |
+| 304 | `RemoveMbsUnicastParameters` | [`src/ie/remove_mbs_unicast_parameters.rs`](../../src/ie/remove_mbs_unicast_parameters.rs) |
+| 305 | `MbsSessionIdentifier` | [`src/ie/mbs_session_identifier.rs`](../../src/ie/mbs_session_identifier.rs) |
+| 306 | `MulticastTransportInformation` | [`src/ie/multicast_transport_information.rs`](../../src/ie/multicast_transport_information.rs) |
+| 307 | `Mbsn4mbReqFlags` | [`src/ie/mbsn4mb_req_flags.rs`](../../src/ie/mbsn4mb_req_flags.rs) |
+| 308 | `LocalIngressTunnel` | [`src/ie/local_ingress_tunnel.rs`](../../src/ie/local_ingress_tunnel.rs) |
+| 309 | `MbsUnicastParametersId` | [`src/ie/mbs_unicast_parameters_id.rs`](../../src/ie/mbs_unicast_parameters_id.rs) |
+| 310 | `MbsSessionN4ControlInformation` | [`src/ie/mbs_session_n4_control_information.rs`](../../src/ie/mbs_session_n4_control_information.rs) |
+| 311 | `MbsSessionN4Information` | [`src/ie/mbs_session_n4_information.rs`](../../src/ie/mbs_session_n4_information.rs) |
+| 312 | `Mbsn4RespFlags` | [`src/ie/mbsn4_resp_flags.rs`](../../src/ie/mbsn4_resp_flags.rs) |
+| 313 | `TunnelPassword` | [`src/ie/tunnel_password.rs`](../../src/ie/tunnel_password.rs) |
+| 314 | `AreaSessionId` | [`src/ie/area_session_id.rs`](../../src/ie/area_session_id.rs) |
+| 315 | `PeerUpRestartReport` | [`src/ie/peer_up_restart_report.rs`](../../src/ie/peer_up_restart_report.rs) |
+| 316 | `DscpToPpiControlInformation` | [`src/ie/dscp_to_ppi_control_information.rs`](../../src/ie/dscp_to_ppi_control_information.rs) |
+| 317 | `DscpToPpiMappingInformation` | [`src/ie/dscp_to_ppi_mapping_information.rs`](../../src/ie/dscp_to_ppi_mapping_information.rs) |
+| 318 | `PfcpsdrspFlags` | [`src/ie/pfcpsdrsp_flags.rs`](../../src/ie/pfcpsdrsp_flags.rs) |
+| 319 | `QerIndications` | [`src/ie/qer_indications.rs`](../../src/ie/qer_indications.rs) |
+| 320 | `VendorSpecificNodeReportType` | [`src/ie/vendor_specific_node_report_type.rs`](../../src/ie/vendor_specific_node_report_type.rs) |
+| 321 | `ConfiguredTimeDomain` | [`src/ie/configured_time_domain.rs`](../../src/ie/configured_time_domain.rs) |
+| 322 | `Metadata` | [`src/ie/metadata.rs`](../../src/ie/metadata.rs) |
+| 323 | `TrafficParameterMeasurementControlInformation` | [`src/ie/traffic_parameter_measurement_control_information.rs`](../../src/ie/traffic_parameter_measurement_control_information.rs) |
+| 324 | `TrafficParameterMeasurementReport` | [`src/ie/traffic_parameter_measurement_report.rs`](../../src/ie/traffic_parameter_measurement_report.rs) |
+| 325 | `TrafficParameterThreshold` | [`src/ie/traffic_parameter_threshold.rs`](../../src/ie/traffic_parameter_threshold.rs) |
+| 326 | `DlPeriodicity` | [`src/ie/dl_periodicity.rs`](../../src/ie/dl_periodicity.rs) |
+| 327 | `N6JitterMeasurement` | [`src/ie/n6_jitter_measurement.rs`](../../src/ie/n6_jitter_measurement.rs) |
+| 328 | `TrafficParameterMeasurementIndication` | [`src/ie/traffic_parameter_measurement_indication.rs`](../../src/ie/traffic_parameter_measurement_indication.rs) |
+| 329 | `UlPeriodicity` | [`src/ie/ul_periodicity.rs`](../../src/ie/ul_periodicity.rs) |
+| 330 | `MpquicControlInformation` | [`src/ie/mpquic_control_information.rs`](../../src/ie/mpquic_control_information.rs) |
+| 331 | `MpquicParameters` | [`src/ie/mpquic_parameters.rs`](../../src/ie/mpquic_parameters.rs) |
+| 332 | `MpquicAddressInformation` | [`src/ie/mpquic_address_information.rs`](../../src/ie/mpquic_address_information.rs) |
+| 333 | `TransportMode` | [`src/ie/transport_mode.rs`](../../src/ie/transport_mode.rs) |
+| 334 | `ProtocolDescription` | [`src/ie/protocol_description.rs`](../../src/ie/protocol_description.rs) |
+| 335 | `ReportingSuggestionInfo` | [`src/ie/reporting_suggestion_info.rs`](../../src/ie/reporting_suggestion_info.rs) |
+| 336 | `TlContainer` | [`src/ie/tl_container.rs`](../../src/ie/tl_container.rs) |
+| 337 | `MeasurementIndication` | [`src/ie/measurement_indication.rs`](../../src/ie/measurement_indication.rs) |
+| 338 | `HplmnSNssai` | [`src/ie/hplmn_s_nssai.rs`](../../src/ie/hplmn_s_nssai.rs) |
+| 339 | `MediaTransportProtocol` | [`src/ie/media_transport_protocol.rs`](../../src/ie/media_transport_protocol.rs) |
+| 340 | `RtpHeaderExtensionInformation` | [`src/ie/rtp_header_extension_information.rs`](../../src/ie/rtp_header_extension_information.rs) |
+| 341 | `RtpPayloadInformation` | [`src/ie/rtp_payload_information.rs`](../../src/ie/rtp_payload_information.rs) |
+| 342 | `RtpHeaderExtensionType` | [`src/ie/rtp_header_extension_type.rs`](../../src/ie/rtp_header_extension_type.rs) |
+| 343 | `RtpHeaderExtensionId` | [`src/ie/rtp_header_extension_id.rs`](../../src/ie/rtp_header_extension_id.rs) |
+| 344 | `RtpPayloadType` | [`src/ie/rtp_payload_type.rs`](../../src/ie/rtp_payload_type.rs) |
+| 345 | `RtpPayloadFormat` | [`src/ie/rtp_payload_format.rs`](../../src/ie/rtp_payload_format.rs) |
+| 346 | `ExtendedDlBufferingNotificationPolicy` | [`src/ie/extended_dl_buffering_notification_policy.rs`](../../src/ie/extended_dl_buffering_notification_policy.rs) |
+| 347 | `MtSdtControlInformation` | [`src/ie/mt_sdt_control_information.rs`](../../src/ie/mt_sdt_control_information.rs) |
+| 348 | `ReportingThresholds` | [`src/ie/reporting_thresholds.rs`](../../src/ie/reporting_thresholds.rs) |
+| 349 | `RtpHeaderExtensionAdditionalInformation` | [`src/ie/rtp_header_extension_additional_information.rs`](../../src/ie/rtp_header_extension_additional_information.rs) |
+| 350 | `MappedN6IpAddress` | [`src/ie/mapped_n6_ip_address.rs`](../../src/ie/mapped_n6_ip_address.rs) |
+| 351 | `N6RoutingInformation` | [`src/ie/n6_routing_information.rs`](../../src/ie/n6_routing_information.rs) |
+| 352 | `Uri` | [`src/ie/uri.rs`](../../src/ie/uri.rs) |
+| 353 | `UeLevelMeasurementsConfiguration` | [`src/ie/ue_level_measurements_configuration.rs`](../../src/ie/ue_level_measurements_configuration.rs) |
+| 389 | `ReportingControlInformation` | [`src/ie/reporting_control_information.rs`](../../src/ie/reporting_control_information.rs) |

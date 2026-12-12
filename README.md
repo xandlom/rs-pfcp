@@ -123,8 +123,9 @@ match parsed_msg.msg_type() {
 ```rust
 use rs_pfcp::comparison::MessageComparator;
 
-// Test mode - ignore transient fields (sequence, timestamps)
-let result = MessageComparator::new(&msg1, &msg2)
+// Test mode - ignore transient fields (sequence, timestamps).
+// When `msg1` / `msg2` are `Box<dyn Message>` from `parse()`, pass `.as_ref()`.
+let result = MessageComparator::new(msg1.as_ref(), msg2.as_ref())
     .test_mode()
     .compare()?;
 
@@ -138,14 +139,14 @@ if result.is_match {
 }
 
 // Semantic comparison with timestamp tolerance
-let result = MessageComparator::new(&msg1, &msg2)
+let result = MessageComparator::new(msg1.as_ref(), msg2.as_ref())
     .semantic_mode()                    // Compare F-TEID, UE IP by meaning
     .timestamp_tolerance_secs(5)         // 5 second tolerance
     .ignore_sequence()
     .compare()?;
 
 // Generate detailed diff
-let result = MessageComparator::new(&msg1, &msg2)
+let result = MessageComparator::new(msg1.as_ref(), msg2.as_ref())
     .with_detailed_diff()
     .compare()?;
 
@@ -198,7 +199,7 @@ rs-pfcp/
 ├── src/message/         # PFCP Messages (25 types)
 │   ├── session_*.rs     # Session lifecycle management
 │   ├── association_*.rs # Node association handling
-│   └── heartbeat.rs     # Keep-alive mechanism
+│   └── heartbeat_*.rs   # Keep-alive mechanism (request/response)
 ├── src/comparison/      # Message comparison framework
 │   ├── builder.rs       # Fluent comparison API
 │   ├── semantic.rs      # Semantic comparison (F-TEID, UE IP, timestamps)
@@ -223,23 +224,25 @@ rs-pfcp/
 ### Quick Links
 | Document | Purpose |
 |----------|---------|
-| **[Documentation Hub](docs/)** | Complete documentation index |
-| **[API Guide](docs/guides/api-guide.md)** | Comprehensive API reference and usage patterns |
-| **[Comparison Guide](docs/guides/comparison-guide.md)** | Message comparison, testing, and validation |
-| **[IE Support](docs/reference/ie-support.md)** | Complete Information Element implementation status |
-| **[Messages Reference](docs/reference/messages.md)** | Message types, usage patterns, and code examples |
-| **[Examples Guide](docs/guides/examples-guide.md)** | Running and understanding example applications |
+| **[Documentation Hub](docs/README.md)** | Complete documentation index |
+| **[API Cheatsheet](docs/reference/api-cheatsheet.md)** | Dense API signatures, builders, and error reference |
+| **[Cookbook](docs/guides/cookbook.md)** | Practical copy-paste recipes for common PFCP tasks |
+| **[Comparison Guide](docs/guides/comparison.md)** | Message comparison, testing, and validation |
+| **[IE Support](docs/reference/ie-support.md)** | Auto-generated list of all 353 Information Elements |
+| **[Messages Reference](docs/reference/messages.md)** | All 25 PFCP message types and key IEs |
+| **[Examples Guide](docs/guides/examples.md)** | Running and understanding all 15 examples |
 
-### Guides & Tutorials
-- **[Comparison Guide](docs/guides/comparison-guide.md)** - Testing and validating PFCP messages
-- **[Deployment Guide](docs/guides/deployment-guide.md)** - Production deployment strategies
-- **[Session Report Demo](docs/guides/session-report-demo.md)** - Quota management walkthrough
-- **[Git Hooks Setup](docs/development/git-hooks.md)** - Development workflow automation
+### Guides & Architecture
+- **[Quickstart](docs/guides/quickstart.md)** - 5-minute setup and first PFCP messages
+- **[Troubleshooting](docs/guides/troubleshooting.md)** - Diagnosing common parse, builder, and feature errors
+- **[Architecture Overview](docs/architecture/overview.md)** - Wire format, TLV encoding, and module layering
+- **[Git Hooks Setup](docs/development/git-hooks.md)** - Pre-commit hook automation
 
 ### Reference Documentation
-- **[3GPP Compliance](docs/reference/3gpp-compliance.md)** - Detailed compliance verification
-- **[IE Compliance](docs/reference/ie-compliance.md)** - Information Element compliance details
+- **[3GPP Compliance](docs/reference/compliance.md)** - 3GPP TS 29.244 Rel-18 compliance and caveats
+- **[API Stability](docs/reference/api-stability.md)** - Pre-1.0 SemVer policy and MSRV
 - **[API Documentation](https://docs.rs/rs-pfcp)** - Full API reference on docs.rs
+- **[llms.txt](llms.txt)** - Machine-readable index for AI coding agents
 
 ## 🔒 API Stability
 
@@ -259,7 +262,7 @@ When upgrading between versions:
 3. Fix compiler errors (we prefer compile-time breaks over runtime breaks)
 4. Test your integration
 
-**For detailed API stability guarantees and version roadmap, see [docs/API-STABILITY.md](docs/API-STABILITY.md).**
+**For detailed API stability guarantees and version roadmap, see [docs/reference/api-stability.md](docs/reference/api-stability.md).**
 
 ### Writing Future-Proof Code
 
@@ -320,7 +323,7 @@ It verifies cross-compatibility between rs-pfcp (Rust) and Go PFCP implementatio
 
 ## 🌟 Real-World Usage
 
-The library covers the full 5G session lifecycle: PDR/FAR construction with grouped IE builders, usage reporting with quota triggers, Ethernet PDU sessions, and network slicing (S-NSSAI). See [docs/guides/api-guide.md](docs/guides/api-guide.md) for complete examples and [examples/session-client/](examples/session-client/) for a working SMF simulator.
+The library covers the full 5G session lifecycle: PDR/FAR construction with grouped IE builders, usage reporting with quota triggers, Ethernet PDU sessions, and network slicing (S-NSSAI). See the [Cookbook](docs/guides/cookbook.md) for complete recipes and [examples/session-client/](examples/session-client/) for a working SMF simulator.
 
 ## 🤝 Contributing
 

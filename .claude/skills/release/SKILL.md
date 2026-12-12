@@ -6,7 +6,7 @@ argument-hint: "<version>"
 
 Prepare a release for rs-pfcp. The argument is the new semver version.
 
-Example: `/release 0.3.1`
+Example: `/release 0.5.1`
 
 The repo ships an automated release script — `scripts/release.sh` — that
 handles version bump, changelog, tagging, and (optionally) publishing. Use
@@ -21,7 +21,8 @@ script does NOT run itself still pass:
 ```bash
 git status                                              # must be clean
 cargo clippy --all-targets --all-features -- -D warnings
-cargo doc --no-deps --all-features
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features
+python3 scripts/check-docs.py --check
 ```
 
 If anything fails, stop and report what needs fixing. (`scripts/release.sh`

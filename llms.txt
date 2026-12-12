@@ -1,0 +1,44 @@
+# rs-pfcp
+
+> High-performance Rust implementation of PFCP (Packet Forwarding Control Protocol, 3GPP TS 29.244 Release 18) for 5G SMF ↔ UPF communication. Crate `v0.5.0`, Apache-2.0, MSRV `1.87.0`.
+
+## Installation & Features
+
+```toml
+[dependencies]
+rs-pfcp = "0.5.0"
+# Default feature `display` enables `rs_pfcp::message::display::MessageDisplay` (YAML/JSON).
+# Disable with `default-features = false` for minimal dependencies (`bitflags` only).
+```
+
+## Core API Patterns
+
+- **Parse any incoming packet**: `let msg: Box<dyn Message> = rs_pfcp::message::parse(&bytes)?;` then dispatch on `msg.msg_type()`. To access concrete fields, call `ConcreteMsg::unmarshal(&bytes)?`.
+- **Iterate & decode IEs**: `let pdr_id: PdrId = msg.ies(IeType::PdrId).next().ok_or(...)?.parse()?;` (`ParseIe` trait).
+- **Tuple conversions (`IntoIe`)**: `(seid, ip).into_ie()` → F-SEID, `(teid, ip).into_ie()` → F-TEID, `(ipv4, ipv6).into_ie()` → dual-stack UE IP, `SystemTime` / `IpAddr` / `&str`.
+- **Message builders**: All 25 message types have `<MsgName>Builder`. All 25 have `.build()`; 18/25 also have `.marshal()` (some return `Result<_, PfcpError>`, others are infallible).
+- **Error handling**: All fallible parsing/building returns `Result<T, PfcpError>` (9 variants) with `err.to_cause_code()` mapping to 3GPP `CauseValue`.
+- **Comparison**: `MessageComparator::new(msg1.as_ref(), msg2.as_ref()).test_mode().compare()?` (use `.as_ref()` when comparing `Box<dyn Message>`).
+- **Vendor-specific IEs**: `Ie::new_vendor_specific(raw_type, enterprise_id_u16, payload)` (`enterprise_id` is 2 bytes `u16`).
+
+## Key Pitfalls
+
+- Zero-length IEs are rejected in `Ie::unmarshal()` with `PfcpError::InvalidValue` except `NetworkInstance` (22), `ApnDnn` (159), and `ForwardingPolicy` (41).
+- `CreateQerBuilder::rate_limit(ul, dl)` uses **kbit/s**, not bit/s.
+- `FteidBuilder` with `.choose_ipv4()` / `.choose_ipv6()` must omit `.teid(...)`.
+- Messages do not implement `std::fmt::Display` or `serde::Serialize`; use `MessageDisplay::to_yaml()` / `to_json_pretty()`.
+
+## Reference & Guides
+
+- [API Cheatsheet](docs/reference/api-cheatsheet.md): Exact `Message`, `Ie`, `IntoIe`, `ParseIe`, `PfcpError` signatures, and full 25-message builder matrix
+- [IE Support](docs/reference/ie-support.md): Complete auto-generated table of all 353 3GPP `IeType` variants and modules
+- [Messages Reference](docs/reference/messages.md): Catalog of all 25 PFCP messages and their key IEs
+- [Compliance](docs/reference/compliance.md): 3GPP TS 29.244 Rel-18 coverage, caveats, and verification
+- [API Stability](docs/reference/api-stability.md): Pre-1.0 SemVer guarantees, features, and MSRV policy
+- [Quickstart](docs/guides/quickstart.md): Minimal install, UDP send/receive, and builder walkthrough
+- [Cookbook](docs/guides/cookbook.md): Copy-paste recipes for sessions, PDR/FAR/QER/URR/BAR, F-TEID CHOOSE, Ethernet, S-NSSAI, and vendor IEs
+- [Comparison Guide](docs/guides/comparison.md): Strict, test, semantic, and audit message comparison
+- [Examples Guide](docs/guides/examples.md): All 15 runnable client/server, PCAP, and demo examples
+- [Troubleshooting](docs/guides/troubleshooting.md): Common parse, feature, and builder errors
+- [Architecture Overview](docs/architecture/overview.md): Crate layering, binary wire/TLV format, and message/IE lifecycle
+- [Agents Guide](AGENTS.md): Contributor/agent rules, build/test commands, symbol map, and skills
