@@ -70,28 +70,69 @@ wait_for_capture() {
 # flush and close the file — inlined here so `$!` is captured directly.
 
 check_capture() {
-    local pcap="$1" label="$2"
+    local pcap="$1" label="$2" cap_log="${3:-}"
 
     if [ ! -s "$pcap" ]; then
         fail "$label: capture file $pcap is empty or missing"
+        [ -n "$cap_log" ] && [ -s "$cap_log" ] && cat "$cap_log" >&2
         return
     fi
 
+    local err_file rc=0
+    err_file=$(mktemp)
+
+    # Feed captures to tshark over an anonymous pipe (`cat ... | tshark -r -`)
+    # rather than `-r "$pcap"`: Ubuntu 26.04 enforces an AppArmor profile on
+    # /usr/bin/tshark that denies direct reads outside /tmp and /usr/share/wireshark.
     local malformed
-    malformed=$(tshark -r "$pcap" -Y '_ws.malformed || _ws.expert.severity == "Error"' -T fields -e frame.number 2>/dev/null)
+    malformed=$(cat "$pcap" | tshark -r - -Y '_ws.malformed || _ws.expert.severity == "Error"' -T fields -e frame.number 2>"$err_file") || rc=$?
+    if [ "$rc" -ne 0 ]; then
+        fail "$label: tshark malformed check failed (exit $rc)"
+        [ -s "$err_file" ] && cat "$err_file" >&2
+        [ -n "$cap_log" ] && [ -s "$cap_log" ] && cat "$cap_log" >&2
+        ls -la "$pcap" >&2
+        rm -f "$err_file"
+        return
+    fi
     if [ -n "$malformed" ]; then
         fail "$label: tshark flagged malformed/error frames: $malformed"
     else
         log "$label: no malformed/error frames"
     fi
 
-    local count
-    count=$(tshark -r "$pcap" -Y pfcp -T fields -e frame.number 2>/dev/null | wc -l)
+    local pfcp_frames count
+    rc=0
+    pfcp_frames=$(cat "$pcap" | tshark -r - -Y pfcp -T fields -e frame.number 2>"$err_file") || rc=$?
+    if [ "$rc" -ne 0 ]; then
+        fail "$label: tshark PFCP count failed (exit $rc)"
+        [ -s "$err_file" ] && cat "$err_file" >&2
+        [ -n "$cap_log" ] && [ -s "$cap_log" ] && cat "$cap_log" >&2
+        ls -la "$pcap" >&2
+        rm -f "$err_file"
+        return
+    fi
+    if [ -z "$pfcp_frames" ]; then
+        count=0
+    else
+        count=$(printf '%s\n' "$pfcp_frames" | wc -l | tr -d ' ')
+    fi
     if [ "$count" -ne "$EXPECTED_PACKETS" ]; then
         fail "$label: expected $EXPECTED_PACKETS PFCP packets, tshark counted $count"
+        local total_frames total_count
+        total_frames=$(cat "$pcap" | tshark -r - -T fields -e frame.number 2>>"$err_file" || true)
+        if [ -z "$total_frames" ]; then
+            total_count=0
+        else
+            total_count=$(printf '%s\n' "$total_frames" | wc -l | tr -d ' ')
+        fi
+        echo "[cross-verify]   total frames in $pcap: $total_count" >&2
+        [ -s "$err_file" ] && cat "$err_file" >&2
+        [ -n "$cap_log" ] && [ -s "$cap_log" ] && cat "$cap_log" >&2
+        ls -la "$pcap" >&2
     else
         log "$label: PFCP packet count matches ($count)"
     fi
+    rm -f "$err_file"
 }
 
 log "Building rs-pfcp echo server..."
@@ -174,7 +215,11 @@ run_direction() {
     fi
 
     if [ -n "$cap_pid" ]; then
-        check_capture "$pcap" "$label"
+        if command -v tshark >/dev/null 2>&1; then
+            check_capture "$pcap" "$label" "$cap_log"
+        else
+            log "$label: WARNING tshark not found, skipping pcap checks for this direction"
+        fi
     fi
 }
 

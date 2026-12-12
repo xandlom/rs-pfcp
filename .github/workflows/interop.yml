@@ -98,4 +98,5 @@ jobs:
         with:
           name: interop-captures
           path: interop/.captures/
+          include-hidden-files: true
           retention-days: 14
