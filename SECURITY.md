@@ -3,7 +3,7 @@
 ## Supported Versions
 
 rs-pfcp is pre-1.0 and follows the support policy described in
-[docs/API-STABILITY.md](docs/API-STABILITY.md):
+[docs/reference/api-stability.md](docs/reference/api-stability.md):
 
 | Version        | Supported          |
 | -------------- | ------------------ |
@@ -40,7 +40,7 @@ To help us triage and fix the issue quickly, please include:
   only from local/trusted use
 
 Given rs-pfcp's threat model (see
-[docs/architecture/security.md](docs/architecture/security.md)), reports
+[docs/architecture/errors-and-security.md](docs/architecture/errors-and-security.md)), reports
 involving any of the following are especially high priority:
 
 - Panics, crashes, or undefined behavior when parsing untrusted/malformed PFCP

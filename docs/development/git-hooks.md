@@ -43,10 +43,6 @@ The pre-commit hook automatically runs quality checks before each commit to ensu
 6. **📦 Large File Check**
    - Detects staged files >1MB and suggests Git LFS (warning only)
 
-There is no separate benchmark-project check — an earlier version of this hook validated a
-standalone `benchmarks/rust/` crate, but that directory was removed from the repository (see
-`57acfe0`) along with the corresponding hook step.
-
 ### Output Example:
 
 ```bash
@@ -119,7 +115,7 @@ You could add a pre-push hook for more extensive checks:
 #!/bin/bash
 # .git/hooks/pre-push
 echo "🚀 Running pre-push checks..."
-cargo test --all
+cargo test --workspace
 cargo bench --no-run  # Compile benchmarks without running
 ```
 

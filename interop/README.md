@@ -9,7 +9,7 @@ implementation ([go-pfcp](https://github.com/wmnsk/go-pfcp) v0.0.24) to catch
 that class of bug, plus other classes a single-implementation test can't see
 (framing/length errors, dropped IEs, decode/re-encode asymmetry).
 
-See `docs/analysis/pr-62-flygoat-review.md` for the bug that motivated this.
+PR #62 (`cecbb2e`, merged) modernized `UsageReportTrigger` to the extensible Release-18 layout, resolving the original compatibility bug that motivated this suite.
 The full design rationale is summarized below.
 
 ## Two legs, two different bug classes

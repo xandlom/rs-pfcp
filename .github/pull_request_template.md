@@ -41,7 +41,7 @@ Brief description of the changes in this PR.
 - [ ] Message type assignments are correct
 
 ## Documentation Updates
-- [ ] Updated CLAUDE.md if development workflow changed
+- [ ] Updated `AGENTS.md` (and regenerated `docs/reference/ie-support.md` if IEs changed) if development workflow changed
 - [ ] Updated `docs/reference/messages.md` if messages were added/modified
 - [ ] Updated `docs/reference/ie-support.md` if IEs were added/modified
 - [ ] Added/updated code comments for complex protocol logic

@@ -65,26 +65,31 @@ Rules:
 - `marshal()` returns only the value bytes — never include the TLV header
 - `unmarshal()` receives only the value bytes — no TLV header present
 - Return `PfcpError::invalid_length(...)` (or the `InvalidLength { ie_name, ie_type, expected, actual }` variant directly) for short buffers
-- Return `PfcpError::InvalidValue` for invalid field values
+- Return `PfcpError::invalid_value(...)` for invalid field values
 - No panics — always return `Result`
 - `.to_ie()` is the project convention for wrapping into an `Ie` — there is no blanket `From<&T> for Ie` impl
 
 ### 3. Register in mod.rs
 
-In `src/ie/mod.rs`, add in two places:
+In `src/ie/mod.rs`, add in four places:
 
 **a) `IeType` enum** — insert in numeric order by IE type number:
 ```rust
 <IeTypeName> = <number>,
 ```
 
-**b) Module declaration and re-export** — near other IE modules:
+**b) `impl From<u16> for IeType`** — map `<number> => IeType::<IeTypeName>,` (without this, `Ie::unmarshal()` decodes the IE as `IeType::Unknown`):
+```rust
+<number> => IeType::<IeTypeName>,
+```
+
+**c) Module declaration and re-export** — near other IE modules:
 ```rust
 pub mod <snake_case_name>;
 pub use <snake_case_name>::<IeTypeName>;
 ```
 
-**c) If the IE should support `ParseIe`**, add to the macro invocation block in mod.rs:
+**d) If the IE should support `ParseIe`**, add to the `impl_parse_ie!` macro invocation block in `src/ie/mod.rs`:
 ```rust
 impl_parse_ie!(<IeTypeName>);
 ```
@@ -127,10 +132,14 @@ cargo clippy --all-targets --all-features -- -D warnings
 
 Fix any warnings before proceeding.
 
-### 6. Update ie-support.md
+### 6. Regenerate ie-support.md and verify docs
 
-In `docs/reference/ie-support.md`, mark the IE as implemented. Find the row
-for IE type `<number>` and change the status to `✅`.
+If the module filename differs from snake_case of `<IeTypeName>`, add an entry to `MODULE_OVERRIDES` in `scripts/check-docs.py`. Then regenerate and verify:
+
+```bash
+python3 scripts/check-docs.py --generate-ie-table
+python3 scripts/check-docs.py --check
+```
 
 ### 7. Commit
 

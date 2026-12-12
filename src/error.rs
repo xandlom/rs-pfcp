@@ -5,7 +5,7 @@
 //!
 //! ## PfcpError (v0.2.5+)
 //!
-//! The `PfcpError` enum provides structured error handling with 8 variants:
+//! The `PfcpError` enum provides structured error handling with 9 variants:
 //! - `MissingMandatoryIe` - Required IE not present
 //! - `InvalidLength` - Payload too short or incorrect size
 //! - `InvalidValue` - Invalid field value
@@ -45,7 +45,7 @@
 //!
 //! ## Design Documentation
 //!
-//! See `docs/analysis/completed/custom-error-type.md` for the full design and implementation history.
+//! See `docs/architecture/errors-and-security.md` for error architecture and cause mapping.
 
 /// Error message templates for consistent error reporting
 pub mod messages {

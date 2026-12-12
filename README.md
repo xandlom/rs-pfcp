@@ -16,7 +16,7 @@ PFCP is the critical communication protocol between **Control Plane** and **User
 
 ## ✨ Key Features
 
-- 🏆 **3GPP TS 29.244 Release 18 Compliance** - 354 Information Elements implemented — 100% complete specification coverage
+- 🏆 **3GPP TS 29.244 Release 18 Compliance** - 353 Information Elements implemented — 100% complete specification coverage
 - 🔥 **High Performance** - Sub-microsecond binary protocol implementation
 - 🧪 **Battle Tested** - 3,400+ comprehensive tests with full round-trip serialization validation
 - 🛠️ **Developer Friendly** - Ergonomic builder APIs, typed IE decoding via `Ie::parse::<T>()`, and direct marshaling
@@ -29,6 +29,7 @@ Build and send PFCP messages in just 2-3 lines:
 ```rust
 // Session responses with convenience methods
 let response = SessionEstablishmentResponseBuilder::accepted(seid, seq)
+    .node_id(upf_ip)
     .fseid(upf_seid, upf_ip)
     .marshal()?;
 
@@ -65,7 +66,7 @@ let cause: Cause = msg.ies(IeType::Cause).next()?.parse()?;
 
 ### Protocol Coverage
 - ✅ **25/25 Message Types** (100% coverage) - All core session and association management
-- ✅ **354 Information Elements** implemented (354 enum variants) - 100% 3GPP TS 29.244 Release 18 coverage
+- ✅ **353 Information Elements** implemented (+ `Unknown = 0`, 354 enum variants) - 100% 3GPP TS 29.244 Release 18 coverage
 - ✅ **Advanced Features** - Network slicing (S-NSSAI), multi-access support, F-TEID with CHOOSE flags, QoS enforcement, usage reporting, Ethernet PDU sessions
 - ✅ **5G Core Integration** - Session establishment, modification, deletion, and comprehensive usage reporting with quota management
 
@@ -109,6 +110,7 @@ match parsed_msg.msg_type() {
 
         // Create response with convenience methods
         let response_bytes = SessionEstablishmentResponseBuilder::accepted(seid, sequence)
+            .node_id(upf_ip)
             .fseid(upf_seid, upf_ip)
             .marshal()?;
 
@@ -123,8 +125,9 @@ match parsed_msg.msg_type() {
 ```rust
 use rs_pfcp::comparison::MessageComparator;
 
-// Test mode - ignore transient fields (sequence, timestamps)
-let result = MessageComparator::new(&msg1, &msg2)
+// Test mode - ignore transient fields (sequence, timestamps).
+// When `msg1` / `msg2` are `Box<dyn Message>` from `parse()`, pass `.as_ref()`.
+let result = MessageComparator::new(msg1.as_ref(), msg2.as_ref())
     .test_mode()
     .compare()?;
 
@@ -138,14 +141,14 @@ if result.is_match {
 }
 
 // Semantic comparison with timestamp tolerance
-let result = MessageComparator::new(&msg1, &msg2)
+let result = MessageComparator::new(msg1.as_ref(), msg2.as_ref())
     .semantic_mode()                    // Compare F-TEID, UE IP by meaning
     .timestamp_tolerance_secs(5)         // 5 second tolerance
     .ignore_sequence()
     .compare()?;
 
 // Generate detailed diff
-let result = MessageComparator::new(&msg1, &msg2)
+let result = MessageComparator::new(msg1.as_ref(), msg2.as_ref())
     .with_detailed_diff()
     .compare()?;
 
@@ -189,7 +192,7 @@ cargo bench
 
 ```
 rs-pfcp/
-├── src/ie/              # Information Elements (354 types, 100% Rel-18)
+├── src/ie/              # Information Elements (353 types, 100% Rel-18)
 │   ├── f_teid.rs        # F-TEID with 3GPP compliant CHOOSE flags
 │   ├── pdn_type.rs      # PDN connection types (IPv4/IPv6/Non-IP)
 │   ├── snssai.rs        # 5G Network Slicing identifiers
@@ -198,7 +201,7 @@ rs-pfcp/
 ├── src/message/         # PFCP Messages (25 types)
 │   ├── session_*.rs     # Session lifecycle management
 │   ├── association_*.rs # Node association handling
-│   └── heartbeat.rs     # Keep-alive mechanism
+│   └── heartbeat_*.rs   # Keep-alive mechanism (request/response)
 ├── src/comparison/      # Message comparison framework
 │   ├── builder.rs       # Fluent comparison API
 │   ├── semantic.rs      # Semantic comparison (F-TEID, UE IP, timestamps)
@@ -223,23 +226,25 @@ rs-pfcp/
 ### Quick Links
 | Document | Purpose |
 |----------|---------|
-| **[Documentation Hub](docs/)** | Complete documentation index |
-| **[API Guide](docs/guides/api-guide.md)** | Comprehensive API reference and usage patterns |
-| **[Comparison Guide](docs/guides/comparison-guide.md)** | Message comparison, testing, and validation |
-| **[IE Support](docs/reference/ie-support.md)** | Complete Information Element implementation status |
-| **[Messages Reference](docs/reference/messages.md)** | Message types, usage patterns, and code examples |
-| **[Examples Guide](docs/guides/examples-guide.md)** | Running and understanding example applications |
+| **[Documentation Hub](docs/README.md)** | Complete documentation index |
+| **[API Cheatsheet](docs/reference/api-cheatsheet.md)** | Dense API signatures, builders, and error reference |
+| **[Cookbook](docs/guides/cookbook.md)** | Practical copy-paste recipes for common PFCP tasks |
+| **[Comparison Guide](docs/guides/comparison.md)** | Message comparison, testing, and validation |
+| **[IE Support](docs/reference/ie-support.md)** | Auto-generated list of all 353 Information Elements |
+| **[Messages Reference](docs/reference/messages.md)** | All 25 PFCP message types and key IEs |
+| **[Examples Guide](docs/guides/examples.md)** | Running and understanding all 15 examples |
 
-### Guides & Tutorials
-- **[Comparison Guide](docs/guides/comparison-guide.md)** - Testing and validating PFCP messages
-- **[Deployment Guide](docs/guides/deployment-guide.md)** - Production deployment strategies
-- **[Session Report Demo](docs/guides/session-report-demo.md)** - Quota management walkthrough
-- **[Git Hooks Setup](docs/development/git-hooks.md)** - Development workflow automation
+### Guides & Architecture
+- **[Quickstart](docs/guides/quickstart.md)** - 5-minute setup and first PFCP messages
+- **[Troubleshooting](docs/guides/troubleshooting.md)** - Diagnosing common parse, builder, and feature errors
+- **[Architecture Overview](docs/architecture/overview.md)** - Wire format, TLV encoding, and module layering
+- **[Git Hooks Setup](docs/development/git-hooks.md)** - Pre-commit hook automation
 
 ### Reference Documentation
-- **[3GPP Compliance](docs/reference/3gpp-compliance.md)** - Detailed compliance verification
-- **[IE Compliance](docs/reference/ie-compliance.md)** - Information Element compliance details
+- **[3GPP Compliance](docs/reference/compliance.md)** - 3GPP TS 29.244 Rel-18 compliance and caveats
+- **[API Stability](docs/reference/api-stability.md)** - Pre-1.0 SemVer policy and MSRV
 - **[API Documentation](https://docs.rs/rs-pfcp)** - Full API reference on docs.rs
+- **[llms.txt](llms.txt)** - Machine-readable index for AI coding agents
 
 ## 🔒 API Stability
 
@@ -259,7 +264,7 @@ When upgrading between versions:
 3. Fix compiler errors (we prefer compile-time breaks over runtime breaks)
 4. Test your integration
 
-**For detailed API stability guarantees and version roadmap, see [docs/API-STABILITY.md](docs/API-STABILITY.md).**
+**For detailed API stability guarantees and version roadmap, see [docs/reference/api-stability.md](docs/reference/api-stability.md).**
 
 ### Writing Future-Proof Code
 
@@ -320,7 +325,7 @@ It verifies cross-compatibility between rs-pfcp (Rust) and Go PFCP implementatio
 
 ## 🌟 Real-World Usage
 
-The library covers the full 5G session lifecycle: PDR/FAR construction with grouped IE builders, usage reporting with quota triggers, Ethernet PDU sessions, and network slicing (S-NSSAI). See [docs/guides/api-guide.md](docs/guides/api-guide.md) for complete examples and [examples/session-client/](examples/session-client/) for a working SMF simulator.
+The library covers the full 5G session lifecycle: PDR/FAR construction with grouped IE builders, usage reporting with quota triggers, Ethernet PDU sessions, and network slicing (S-NSSAI). See the [Cookbook](docs/guides/cookbook.md) for complete recipes and [examples/session-client/](examples/session-client/) for a working SMF simulator.
 
 ## 🤝 Contributing
 
