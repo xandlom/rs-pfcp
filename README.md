@@ -29,6 +29,7 @@ Build and send PFCP messages in just 2-3 lines:
 ```rust
 // Session responses with convenience methods
 let response = SessionEstablishmentResponseBuilder::accepted(seid, seq)
+    .node_id(upf_ip)
     .fseid(upf_seid, upf_ip)
     .marshal()?;
 
@@ -109,6 +110,7 @@ match parsed_msg.msg_type() {
 
         // Create response with convenience methods
         let response_bytes = SessionEstablishmentResponseBuilder::accepted(seid, sequence)
+            .node_id(upf_ip)
             .fseid(upf_seid, upf_ip)
             .marshal()?;
 

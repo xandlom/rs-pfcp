@@ -129,3 +129,18 @@ pub mod types;
 
 // Re-export commonly used types at crate root
 pub use types::{Seid, SequenceNumber, Teid};
+
+#[cfg(all(doctest, feature = "display"))]
+mod doc_tests {
+    #[doc = include_str!("../docs/guides/cookbook.md")]
+    mod cookbook {}
+
+    #[doc = include_str!("../docs/reference/api-cheatsheet.md")]
+    mod api_cheatsheet {}
+
+    #[doc = include_str!("../docs/guides/comparison.md")]
+    mod comparison {}
+
+    #[doc = include_str!("../docs/guides/quickstart.md")]
+    mod quickstart {}
+}

@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Guidance for AI coding agents working in `rs-pfcp` (3GPP TS 29.244 Release 18 PFCP library in Rust).
-`CLAUDE.md` is a symlink to this file.
+`CLAUDE.md` imports this file via `@AGENTS.md` (cross-platform, works on Windows without symlinks).
 
 ## Snapshot
 

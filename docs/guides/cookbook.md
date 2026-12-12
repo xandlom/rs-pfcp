@@ -20,6 +20,8 @@ let req = HeartbeatRequest::unmarshal(&req_bytes)?;
 let resp_bytes = HeartbeatResponseBuilder::new(req.sequence())
     .recovery_time_stamp(SystemTime::now())
     .marshal();
+# assert!(!resp_bytes.is_empty());
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ### Association Setup & Release
@@ -116,10 +118,13 @@ use rs_pfcp::message::session_deletion_request::SessionDeletionRequestBuilder;
 use rs_pfcp::message::session_establishment_response::SessionEstablishmentResponseBuilder;
 use rs_pfcp::message::session_modification_request::SessionModificationRequestBuilder;
 use std::net::Ipv4Addr;
+# let (seid, upf_seid, seq) = (0x1234u64, 0x5678u64, 1u32);
 
 // Accept (UPF)
+let upf_ip = Ipv4Addr::new(10, 0, 0, 2);
 let est_resp = SessionEstablishmentResponseBuilder::accepted(seid, seq)
-    .fseid(upf_seid, Ipv4Addr::new(10, 0, 0, 2))
+    .node_id(upf_ip)
+    .fseid(upf_seid, upf_ip)
     .marshal()?;
 
 // Modify QoS (SMF) — rate_limit takes kbit/s
@@ -132,6 +137,8 @@ let mod_req = SessionModificationRequestBuilder::new(seid, seq + 1)
 
 // Delete (SMF)
 let del_req = SessionDeletionRequestBuilder::new(seid, seq + 2).marshal();
+# let _ = (est_resp, mod_req, del_req);
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ---
@@ -157,6 +164,8 @@ let choose = FteidBuilder::new()
     .choose_ipv4()
     .choose_id(42)
     .build()?;
+# let _ = (explicit, choose);
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ### PDI with SDF Filter & UE IP
@@ -183,6 +192,8 @@ let pdr = CreatePdrBuilder::new(PdrId::new(3))
     .pdi(pdi)
     .far_id(FarId::new(1))
     .build()?;
+# let _ = pdr;
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ### FAR Patterns: Forward, GTP-U Encapsulation, Buffer + BAR, Drop
@@ -213,6 +224,8 @@ let bar = CreateBar::new(BarId::new(1), Some(SuggestedBufferingPacketsCount::new
 
 // Drop
 let drop_far = CreateFar::new(FarId::new(4), ApplyAction::DROP);
+# let _ = (dl_far, buf_far, bar, drop_far);
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ---
@@ -232,6 +245,8 @@ let gbr_qer = CreateQerBuilder::new(QerId::new(2))
     .guaranteed_rate(5_000, 10_000) // 5 Mbps UL, 10 Mbps DL
     .rate_limit(20_000, 100_000)    // 20 Mbps UL, 100 Mbps DL
     .build()?;
+# let _ = (open, gbr_qer);
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ### URR Quota Exhaustion & `SessionReportResponse`
@@ -241,7 +256,7 @@ use rs_pfcp::ie::create_urr::CreateUrrBuilder;
 use rs_pfcp::ie::measurement_method::MeasurementMethod;
 use rs_pfcp::ie::reporting_triggers::ReportingTriggers;
 use rs_pfcp::ie::urr_id::UrrId;
-use rs_pfcp::ie::usage_report::UsageReport;
+use rs_pfcp::ie::usage_report_srr::UsageReportSrr;
 use rs_pfcp::ie::usage_report_trigger::UsageReportTrigger;
 use rs_pfcp::ie::IeType;
 use rs_pfcp::message::session_report_request::SessionReportRequest;
@@ -256,7 +271,7 @@ let urr = CreateUrrBuilder::new(UrrId::new(1))
 
 fn ack_usage_report(req: &SessionReportRequest) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     for report_ie in req.ies(IeType::UsageReportWithinSessionReportRequest) {
-        let report: UsageReport = report_ie.parse()?;
+        let report = report_ie.parse::<UsageReportSrr>()?.report;
         if report.usage_report_trigger.contains(UsageReportTrigger::VOLQU) {
             println!("URR {:?}: volume quota exhausted", report.urr_id);
         }
@@ -264,6 +279,8 @@ fn ack_usage_report(req: &SessionReportRequest) -> Result<Vec<u8>, Box<dyn std::
     let seid = req.seid().ok_or("missing SEID")?;
     Ok(SessionReportResponseBuilder::accepted(seid, req.sequence()).marshal()?)
 }
+# let _ = (urr, ack_usage_report);
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ---
@@ -300,6 +317,7 @@ use rs_pfcp::ie::Ie;
 let vendor_ie = Ie::new_vendor_specific(0x8001, 10415, vec![0x01, 0x02, 0x03])?;
 assert!(vendor_ie.is_vendor_specific());
 assert_eq!(vendor_ie.enterprise_id(), Some(10415));
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ### Error Handling & 3GPP Cause Mapping
@@ -327,10 +345,13 @@ fn handle_or_reject(seid: u64, seq: u32, raw: &[u8]) -> Result<Vec<u8>, PfcpErro
 ```rust
 use rs_pfcp::message::display::MessageDisplay;
 use rs_pfcp::message::parse;
+# use rs_pfcp::message::heartbeat_request::HeartbeatRequestBuilder;
+# let bytes = HeartbeatRequestBuilder::new(1).recovery_time_stamp(std::time::SystemTime::now()).marshal();
 
 let msg = parse(&bytes)?;
 println!("{}", msg.to_yaml()?);
 println!("{}", msg.to_json_pretty()?);
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ### Network Slicing (S-NSSAI) & Ethernet PDU Sessions

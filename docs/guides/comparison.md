@@ -9,6 +9,9 @@ When comparing `Box<dyn Message>` values returned by `rs_pfcp::message::parse()`
 ```rust
 use rs_pfcp::comparison::MessageComparator;
 use rs_pfcp::message::parse;
+# use rs_pfcp::message::heartbeat_request::HeartbeatRequestBuilder;
+# let bytes1 = HeartbeatRequestBuilder::new(1).recovery_time_stamp(std::time::SystemTime::now()).marshal();
+# let bytes2 = bytes1.clone();
 
 let msg1 = parse(&bytes1)?;
 let msg2 = parse(&bytes2)?;
@@ -21,6 +24,8 @@ if !result.is_match {
     println!("IE mismatches: {}", result.ie_mismatches.len());
     println!("Match rate: {:.1}%", result.stats.match_rate() * 100.0);
 }
+# assert!(result.is_match);
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 With concrete `Message` values (e.g. `SessionEstablishmentRequest`), pass `&msg1, &msg2` directly.
@@ -33,10 +38,17 @@ With concrete `Message` values (e.g. `SessionEstablishmentRequest`), pass `&msg1
 |---|---|---|
 | Strict (default) | `.strict_mode()` | Exact byte-for-byte comparison of headers and IEs |
 | Test | `.test_mode()` | Ignores sequence numbers and all 8 timestamp IE types (`96, 75, 76, 69, 70, 163, 164, 33`) |
-| Semantic | `.semantic_mode()` | Functional comparison for F-TEID, UE IP Address, and timestamps + ignores sequence/timestamps |
+| Semantic | `.semantic_mode()` | Functional comparison for F-TEID, UE IP Address, and timestamps (pair with `.ignore_sequence()` / `.ignore_timestamps()` as needed) |
 | Audit | `.audit_mode()` | Compliance comparison with configurable timestamp tolerance |
 
 ```rust
+# use rs_pfcp::comparison::MessageComparator;
+# use rs_pfcp::message::heartbeat_request::HeartbeatRequestBuilder;
+# use rs_pfcp::message::parse;
+# let original = HeartbeatRequestBuilder::new(1).recovery_time_stamp(std::time::SystemTime::now()).build();
+# let parsed = HeartbeatRequestBuilder::new(2).recovery_time_stamp(std::time::SystemTime::now()).build();
+# let msg1 = parse(&rs_pfcp::message::Message::marshal(&original))?;
+# let msg2 = parse(&rs_pfcp::message::Message::marshal(&parsed))?;
 // Unit test round-trip check
 let ok = MessageComparator::new(&original, &parsed)
     .test_mode()
@@ -46,8 +58,11 @@ assert!(ok);
 // Semantic cross-implementation check with 5s timestamp window
 let result = MessageComparator::new(msg1.as_ref(), msg2.as_ref())
     .semantic_mode()
+    .ignore_sequence()
     .timestamp_tolerance_secs(5)
     .compare()?;
+# assert!(result.is_match);
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ---
@@ -67,18 +82,25 @@ Enable individually with `.semantic_comparison_for(IeType::Fteid)`.
 ```rust
 use rs_pfcp::comparison::{IeMultiplicityMode, MessageComparator, OptionalIeMode};
 use rs_pfcp::ie::IeType;
+# use rs_pfcp::message::heartbeat_request::HeartbeatRequestBuilder;
+# use rs_pfcp::message::parse;
+# let b = HeartbeatRequestBuilder::new(1).recovery_time_stamp(std::time::SystemTime::now()).marshal();
+# let msg1 = parse(&b)?;
+# let msg2 = parse(&b)?;
 
 let result = MessageComparator::new(msg1.as_ref(), msg2.as_ref())
     .ignore_sequence()
     .ignore_seid()
     .ignore_priority()
     .ignore_timestamps()
-    .ignore_ie_types(vec![IeType::NodeId])
-    // or .focus_on_ie_types(vec![IeType::Cause, IeType::Fseid])
+    .ignore_ie_types(&[IeType::NodeId])
+    // or .focus_on_ie_types(&[IeType::Cause, IeType::Fseid])
     .optional_ie_mode(OptionalIeMode::IgnoreMissing) // Strict | IgnoreMissing | RequireLeft | RequireRight
     .ie_multiplicity_mode(IeMultiplicityMode::ExactMatch) // ExactMatch | SetEquality | Lenient
     .max_differences(10)
     .compare()?;
+# assert!(result.is_match);
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ---
@@ -88,9 +110,16 @@ let result = MessageComparator::new(msg1.as_ref(), msg2.as_ref())
 Detailed YAML diff generation is opt-in (leaving it off is the fast path):
 
 ```rust
+# use rs_pfcp::comparison::MessageComparator;
+# use rs_pfcp::message::heartbeat_request::HeartbeatRequestBuilder;
+# use rs_pfcp::message::parse;
+# let b1 = HeartbeatRequestBuilder::new(1).recovery_time_stamp(std::time::SystemTime::now()).marshal();
+# let b2 = HeartbeatRequestBuilder::new(2).recovery_time_stamp(std::time::SystemTime::now()).marshal();
+# let msg1 = parse(&b1)?;
+# let msg2 = parse(&b2)?;
 let result = MessageComparator::new(msg1.as_ref(), msg2.as_ref())
     .with_detailed_diff()
-    .include_payload_in_diff(true)
+    .include_payload_in_diff()
     .compare()?;
 
 if let Some(diff) = result.diff {
@@ -101,6 +130,8 @@ if let Some(diff) = result.diff {
 let diff = MessageComparator::new(msg1.as_ref(), msg2.as_ref())
     .with_detailed_diff()
     .diff()?;
+# let _ = diff;
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 Match reasons in `result.ie_mismatches` use `MismatchReason::{ValueMismatch, CountMismatch, SemanticMismatch, MissingInRight, MissingInLeft, GroupedIeMismatch}`.
@@ -112,8 +143,15 @@ Match reasons in `result.ie_mismatches` use `MismatchReason::{ValueMismatch, Cou
 Every message builder implements `.build()`, so you can construct the typed message directly without double-parsing:
 
 ```rust
-#[test]
-fn test_session_establishment_round_trip() -> Result<(), Box<dyn std::error::Error>> {
+# use rs_pfcp::comparison::MessageComparator;
+# use rs_pfcp::ie::{apply_action::ApplyAction, create_far::CreateFar, create_pdr::CreatePdrBuilder, far_id::FarId, pdi::PdiBuilder, pdr_id::PdrId, precedence::Precedence};
+# use rs_pfcp::message::session_establishment_request::{SessionEstablishmentRequest, SessionEstablishmentRequestBuilder};
+# use rs_pfcp::message::Message;
+# use std::net::Ipv4Addr;
+fn session_establishment_round_trip() -> Result<(), Box<dyn std::error::Error>> {
+#   let (seid, seq, node_ip) = (1u64, 1u32, Ipv4Addr::new(10, 0, 0, 1));
+#   let pdr = CreatePdrBuilder::new(PdrId::new(1)).precedence(Precedence::new(100)).pdi(PdiBuilder::uplink_access().build()?).far_id(FarId::new(1)).build()?;
+#   let far = CreateFar::new(FarId::new(1), ApplyAction::FORW);
     let original = SessionEstablishmentRequestBuilder::new(seid, seq)
         .node_id(node_ip)
         .fseid(seid, node_ip)
@@ -130,4 +168,6 @@ fn test_session_establishment_round_trip() -> Result<(), Box<dyn std::error::Err
     assert!(result.is_match);
     Ok(())
 }
+# session_establishment_round_trip()?;
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```

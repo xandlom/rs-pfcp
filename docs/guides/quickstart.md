@@ -15,7 +15,7 @@ rs-pfcp = "0.5.0"
 
 ## Send a Heartbeat
 
-```rust
+```rust,no_run
 use rs_pfcp::message::heartbeat_request::HeartbeatRequestBuilder;
 use std::net::UdpSocket;
 use std::time::SystemTime;
@@ -69,11 +69,15 @@ fn build_session_pair(
         .marshal()?;
 
     let resp_bytes = SessionEstablishmentResponseBuilder::accepted(seid, seq)
+        .node_id(upf_ip)
         .fseid(0xABCDu64, upf_ip)
         .marshal()?;
 
     Ok((req_bytes, resp_bytes))
 }
+# let (req_b, resp_b) = build_session_pair(0x1234, 1)?;
+# assert!(!req_b.is_empty() && !resp_b.is_empty());
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ---
@@ -110,7 +114,7 @@ fn handle_packet(buf: &[u8]) -> Result<(), Box<dyn std::error::Error>> {
 
 ## Minimal UDP Server Loop
 
-```rust
+```rust,no_run
 use rs_pfcp::message::parse;
 use std::net::UdpSocket;
 

@@ -12,7 +12,7 @@ Compact, source-verified reference for `rs-pfcp` `0.5.0` (MSRV `1.87.0`).
 
 ## `Message` Trait & `parse()` (`src/message/mod.rs`)
 
-```rust
+```rust,ignore
 pub trait Message: Send + Sync {
     // Required
     fn marshal(&self) -> Vec<u8>;
@@ -42,7 +42,7 @@ pub fn parse(data: &[u8]) -> Result<Box<dyn Message>, PfcpError>;
 
 ## `Ie`, `ParseIe`, and `IntoIe` (`src/ie/mod.rs`)
 
-```rust
+```rust,ignore
 // Construction
 Ie::new(ie_type: IeType, payload: Vec<u8>) -> Self
 Ie::new_unknown(raw_type: u16, payload: Vec<u8>) -> Result<Self, PfcpError>
@@ -85,9 +85,16 @@ Ie::as_string(&self) -> Result<String, PfcpError>
 ### `IeIter` + `ParseIe` Idiom
 
 ```rust
+# use rs_pfcp::error::PfcpError;
+# use rs_pfcp::ie::{pdr_id::PdrId, IeType};
+# use rs_pfcp::message::session_modification_request::SessionModificationRequestBuilder;
+# use rs_pfcp::message::Message;
+# let msg = SessionModificationRequestBuilder::new(1u64, 1u32).ies(vec![PdrId::new(1).to_ie()]).build();
 let pdr_id: PdrId = msg.ies(IeType::PdrId).next()
     .ok_or(PfcpError::missing_ie(IeType::PdrId))?
     .parse()?;
+# assert_eq!(pdr_id.value, 1);
+# Ok::<(), PfcpError>(())
 ```
 
 ---
@@ -148,8 +155,12 @@ All 25 message types have `<Msg>Builder::new(...)` and `.build()`. `18/25` also 
 
 ```rust
 use rs_pfcp::message::display::MessageDisplay;
+# use rs_pfcp::message::heartbeat_request::HeartbeatRequestBuilder;
+# let msg = HeartbeatRequestBuilder::new(1).recovery_time_stamp(std::time::SystemTime::now()).build();
 let yaml: String = msg.to_yaml()?;
 let json: String = msg.to_json_pretty()?;
+# assert!(!yaml.is_empty() && !json.is_empty());
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 Implemented for concrete `Message` types and `Box<dyn Message>` (not `&dyn Message`).
