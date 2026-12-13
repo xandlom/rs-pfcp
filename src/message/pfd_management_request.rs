@@ -239,6 +239,20 @@ impl PfdManagementRequestBuilder {
             self.ies,
         )
     }
+
+    /// Builds the PfdManagementRequest message and marshals it to bytes in one step.
+    ///
+    /// This is a convenience method that combines `build()` and `marshal()`.
+    ///
+    /// # Example
+    /// ```
+    /// use rs_pfcp::message::pfd_management_request::PfdManagementRequestBuilder;
+    ///
+    /// let bytes = PfdManagementRequestBuilder::new(1).marshal();
+    /// ```
+    pub fn marshal(self) -> Vec<u8> {
+        self.build().marshal()
+    }
 }
 
 #[cfg(test)]
@@ -512,5 +526,32 @@ mod tests {
 
         // ies() still works for other IEs
         assert_eq!(request.ies(IeType::Unknown).next(), Some(&other_ie));
+    }
+
+    #[test]
+    fn test_pfd_management_request_builder_marshal() {
+        let minimal_bytes = PfdManagementRequestBuilder::new(1).marshal();
+        let minimal_expected = PfdManagementRequestBuilder::new(1).build().marshal();
+        assert_eq!(minimal_bytes, minimal_expected);
+        let unmarshaled_minimal = PfdManagementRequest::unmarshal(&minimal_bytes).unwrap();
+        assert_eq!(*unmarshaled_minimal.sequence(), 1);
+
+        let node_id = NodeId::new_ipv4(Ipv4Addr::new(10, 0, 0, 1));
+        let app_id = ApplicationId::new("marshal.test.app");
+        let pfd_contents =
+            PfdContents::flow_description("permit out ip from any to 192.168.1.0/24").unwrap();
+        let app_ids_pfds = ApplicationIdsPfds::new(app_id, PfdContext::new(vec![pfd_contents]));
+
+        let built = PfdManagementRequestBuilder::new(42)
+            .node_id(node_id.clone())
+            .application_ids_pfds(app_ids_pfds.clone())
+            .build();
+        let bytes = PfdManagementRequestBuilder::new(42)
+            .node_id(node_id)
+            .application_ids_pfds(app_ids_pfds)
+            .marshal();
+
+        assert_eq!(bytes, built.marshal());
+        assert_eq!(PfdManagementRequest::unmarshal(&bytes).unwrap(), built);
     }
 }
