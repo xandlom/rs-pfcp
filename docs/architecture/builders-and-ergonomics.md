@@ -17,7 +17,9 @@ Builders provide fluent construction and validation without forcing callers to m
 - All **25** message builders implement both `.build(self)` and `.marshal(self)`:
   - **6** validate mandatory IEs and return `Result<Msg, PfcpError>` / `Result<Vec<u8>, PfcpError>`:
     `NodeReportRequestBuilder`, `SessionEstablishmentRequestBuilder`, `SessionEstablishmentResponseBuilder`, `SessionReportResponseBuilder`, `SessionSetModificationRequestBuilder`, `SessionSetModificationResponseBuilder`.
-  - **19** return `Msg` / `Vec<u8>` directly.
+  - **19** return `Msg` / `Vec<u8>` directly:
+    - **5** are infallible (all builder setters are optional): `PfdManagementRequestBuilder`, `VersionNotSupportedResponseBuilder`, `SessionModificationRequestBuilder`, `SessionDeletionRequestBuilder`, `SessionReportRequestBuilder`.
+    - **14** panic via `.expect(...)` in `.build()` and `.marshal()` if a mandatory IE is omitted. For non-panicking construction when building from dynamic/runtime config, **12** of these 14 expose `.try_build()` (returning `Result<Msg, PfcpError>` on `SessionSetDeletionRequestBuilder`/`SessionSetDeletionResponseBuilder` and `Result<Msg, &'static str>` on the other 10) — call `.try_build()?.marshal()`. `HeartbeatRequestBuilder` and `HeartbeatResponseBuilder` do not have `.try_build()`.
 
 See the complete truth table in [api-cheatsheet.md](../reference/api-cheatsheet.md#25-message-builder-truth-table).
 

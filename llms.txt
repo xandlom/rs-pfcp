@@ -16,7 +16,7 @@ rs-pfcp = "0.5.0"
 - **Parse any incoming packet**: `let msg: Box<dyn Message> = rs_pfcp::message::parse(&bytes)?;` then dispatch on `msg.msg_type()`. To access concrete fields, call `ConcreteMsg::unmarshal(&bytes)?`.
 - **Iterate & decode IEs**: `let pdr_id: PdrId = msg.ies(IeType::PdrId).next().ok_or(...)?.parse()?;` (`ParseIe` trait).
 - **Tuple conversions (`IntoIe`)**: `(seid, ip).into_ie()` → F-SEID, `(teid, ip).into_ie()` → F-TEID, `(ipv4, ipv6).into_ie()` → dual-stack UE IP, `SystemTime` / `IpAddr` / `&str`.
-- **Message builders**: All 25 message types have `<MsgName>Builder` with `.build()` and `.marshal()` (`6` return `Result<_, PfcpError>`, `19` return the value directly).
+- **Message builders**: All 25 message types have `<MsgName>Builder` with `.build()` and `.marshal()` (`6` return `Result<_, PfcpError>`, `5` are infallible, and `14` return `Msg`/`Vec<u8>` directly but panic if a mandatory IE is omitted — `12` of those `14` offer `.try_build()` for fallible construction).
 - **Error handling**: All fallible parsing/building returns `Result<T, PfcpError>` (9 variants) with `err.to_cause_code()` mapping to 3GPP `CauseValue`.
 - **Comparison**: `MessageComparator::new(msg1.as_ref(), msg2.as_ref()).test_mode().compare()?` (use `.as_ref()` when comparing `Box<dyn Message>`).
 - **Vendor-specific IEs**: `Ie::new_vendor_specific(raw_type, enterprise_id_u16, payload)` (`enterprise_id` is 2 bytes `u16`).

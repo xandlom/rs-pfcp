@@ -42,8 +42,12 @@ MessageComparator::new(msg1.as_ref(), msg2.as_ref()).test_mode().compare()?;
 - `MessageDisplay` is implemented for sized `M: Message` types and `Box<dyn Message>`, **not** bare `&dyn Message`. Use `<M: Message>(msg: &M)` in helper functions.
 - PFCP messages do not implement `std::fmt::Display` or `serde::Serialize`; use `.to_yaml()` or `.to_json_pretty()`.
 
-### Builder `.build()` / `.marshal()` Return Type Mismatch
-All 25 message builders implement both `.build()` and `.marshal()`, but `6/25` (`NodeReportRequestBuilder`, `SessionEstablishmentRequestBuilder`, `SessionEstablishmentResponseBuilder`, `SessionReportResponseBuilder`, `SessionSetModificationRequestBuilder`, `SessionSetModificationResponseBuilder`) return `Result<_, PfcpError>` while the other `19/25` return `Msg` / `Vec<u8>` directly. See [api-cheatsheet.md](../reference/api-cheatsheet.md#25-message-builder-truth-table).
+### Builder `.build()` / `.marshal()` Return Types & Panics
+All 25 message builders implement both `.build()` and `.marshal()`:
+- `6/25` (`NodeReportRequestBuilder`, `SessionEstablishmentRequestBuilder`, `SessionEstablishmentResponseBuilder`, `SessionReportResponseBuilder`, `SessionSetModificationRequestBuilder`, `SessionSetModificationResponseBuilder`) return `Result<_, PfcpError>`.
+- `19/25` return `Msg` / `Vec<u8>` directly. Of those 19, `5` are infallible and `14` panic via `.expect()` if a mandatory IE is omitted; `12` of those `14` provide a fallible `.try_build()` so callers building from runtime config can use `.try_build()?.marshal()` without panicking.
+
+See [api-cheatsheet.md](../reference/api-cheatsheet.md#25-message-builder-truth-table) for the exact per-builder matrix.
 
 ---
 

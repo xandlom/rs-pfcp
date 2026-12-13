@@ -81,7 +81,8 @@ cargo bench -- --sample-size 10
 5. **TLV wire rules**: Big-endian everywhere. IE header is `type: u16` + `length: u16` (+ optional `enterprise_id: u16` if `type & 0x8000 != 0`). IE `marshal()`/`unmarshal()` operate on **value bytes only** (no TLV header); `Ie::new()` / `.to_ie()` wraps into `Ie`.
 6. **Message builders (`25/25` `.build()` and `.marshal()`)**:
    - All 25 message builders implement both `.build(self)` and `.marshal(self)`.
-   - `6/25` return `Result<Msg, PfcpError>` / `Result<Vec<u8>, PfcpError>` (`NodeReportRequestBuilder`, `SessionEstablishmentRequestBuilder`, `SessionEstablishmentResponseBuilder`, `SessionReportResponseBuilder`, `SessionSetModificationRequestBuilder`, `SessionSetModificationResponseBuilder`); `19/25` return `Msg` / `Vec<u8>` directly.
+   - `6/25` return `Result<Msg, PfcpError>` / `Result<Vec<u8>, PfcpError>` (`NodeReportRequestBuilder`, `SessionEstablishmentRequestBuilder`, `SessionEstablishmentResponseBuilder`, `SessionReportResponseBuilder`, `SessionSetModificationRequestBuilder`, `SessionSetModificationResponseBuilder`).
+   - `19/25` return `Msg` / `Vec<u8>` directly: `5` are infallible (all remaining IEs optional) and `14` panic via `.expect()` in `.build()`/`.marshal()` if a mandatory IE is omitted (`12` of those `14` provide a non-panicking `.try_build()`, then call `.marshal()` on the built message; `HeartbeatRequestBuilder` and `HeartbeatResponseBuilder` do not have `.try_build()`).
 7. **`MessageComparator` with `parse()`**: `parse()` returns `Box<dyn Message>`; pass `msg1.as_ref(), msg2.as_ref()` to `MessageComparator::new(...)`.
 8. **`MessageDisplay`**: `.to_yaml()`, `.to_json()`, `.to_json_pretty()` require default feature `display` (`#[cfg(feature = "display")]`) and are implemented for sized `Message` types and `Box<dyn Message>`, not `&dyn Message`. Messages do not implement `std::fmt::Display` or `serde::Serialize`.
 9. **3GPP unit traps**:
