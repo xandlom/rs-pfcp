@@ -318,6 +318,27 @@ impl NodeReportRequestBuilder {
             ies: self.ies,
         })
     }
+
+    /// Builds the NodeReportRequest message and marshals it to bytes in one step.
+    ///
+    /// This is a convenience method that combines `build()` and `marshal()`.
+    ///
+    /// # Example
+    /// ```
+    /// use rs_pfcp::ie::node_id::NodeId;
+    /// use rs_pfcp::ie::node_report_type::NodeReportType;
+    /// use rs_pfcp::message::node_report_request::NodeReportRequestBuilder;
+    /// use std::net::Ipv4Addr;
+    ///
+    /// let bytes = NodeReportRequestBuilder::new(1)
+    ///     .node_id(NodeId::new_ipv4(Ipv4Addr::new(10, 0, 0, 1)))
+    ///     .node_report_type(NodeReportType::new(NodeReportType::UPFR))
+    ///     .marshal()
+    ///     .unwrap();
+    /// ```
+    pub fn marshal(self) -> Result<Vec<u8>, PfcpError> {
+        Ok(self.build()?.marshal())
+    }
 }
 
 #[cfg(test)]
@@ -383,5 +404,43 @@ mod tests {
 
         assert!(missing_node_id.is_err());
         assert!(missing_report_type.is_err());
+    }
+
+    #[test]
+    fn builder_marshal_matches_build_marshal() {
+        let bytes = NodeReportRequest::builder(123)
+            .node_id(NodeId::new_ipv4(Ipv4Addr::new(10, 0, 0, 1)))
+            .node_report_type(NodeReportType::new(NodeReportType::UPFR))
+            .marshal()
+            .unwrap();
+
+        let expected = request();
+        assert_eq!(bytes, expected.marshal());
+        assert_eq!(NodeReportRequest::unmarshal(&bytes).unwrap(), expected);
+    }
+
+    #[test]
+    fn builder_marshal_propagates_missing_mandatory_ie_errors() {
+        let missing_node_id = NodeReportRequest::builder(1)
+            .node_report_type(NodeReportType::new(NodeReportType::UPFR))
+            .marshal();
+        let missing_report_type = NodeReportRequest::builder(1)
+            .node_id(NodeId::new_ipv4(Ipv4Addr::LOCALHOST))
+            .marshal();
+
+        assert!(matches!(
+            missing_node_id,
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::NodeId,
+                ..
+            })
+        ));
+        assert!(matches!(
+            missing_report_type,
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::NodeReportType,
+                ..
+            })
+        ));
     }
 }
