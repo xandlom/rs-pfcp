@@ -233,6 +233,31 @@ impl SessionSetModificationRequestBuilder {
             ies: self.ies,
         })
     }
+
+    /// Builds the SessionSetModificationRequest message and marshals it to bytes in one step.
+    ///
+    /// This is a convenience method that combines `build()` and `marshal()`.
+    ///
+    /// # Example
+    /// ```
+    /// use rs_pfcp::ie::alternative_smf_ip_address::AlternativeSmfIpAddress;
+    /// use rs_pfcp::ie::node_id::NodeId;
+    /// use rs_pfcp::ie::pfcp_session_change_info::PfcpSessionChangeInfo;
+    /// use rs_pfcp::message::session_set_modification_request::SessionSetModificationRequestBuilder;
+    /// use std::net::Ipv4Addr;
+    ///
+    /// let change_info = PfcpSessionChangeInfo::new(
+    ///     AlternativeSmfIpAddress::new_ipv4(Ipv4Addr::new(192, 0, 2, 1)),
+    /// );
+    /// let bytes = SessionSetModificationRequestBuilder::new(1)
+    ///     .node_id(NodeId::new_ipv4(Ipv4Addr::new(10, 0, 0, 1)))
+    ///     .session_change_info(change_info)
+    ///     .marshal()
+    ///     .unwrap();
+    /// ```
+    pub fn marshal(self) -> Result<Vec<u8>, PfcpError> {
+        Ok(self.build()?.marshal())
+    }
 }
 
 #[cfg(test)]
@@ -292,6 +317,48 @@ mod tests {
 
         assert!(matches!(
             result,
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::PfcpSessionChangeInfo,
+                ..
+            })
+        ));
+    }
+
+    #[test]
+    fn builder_marshal_matches_build_marshal() {
+        let bytes = SessionSetModificationRequest::builder(123)
+            .node_id(NodeId::new_ipv4(Ipv4Addr::new(10, 0, 0, 1)))
+            .session_change_info(change_info(1))
+            .session_change_info(change_info(2))
+            .marshal()
+            .unwrap();
+
+        let expected = request();
+        assert_eq!(bytes, expected.marshal());
+        assert_eq!(
+            SessionSetModificationRequest::unmarshal(&bytes).unwrap(),
+            expected
+        );
+    }
+
+    #[test]
+    fn builder_marshal_propagates_missing_mandatory_ie_errors() {
+        let missing_node_id = SessionSetModificationRequest::builder(1)
+            .session_change_info(change_info(1))
+            .marshal();
+        let missing_change_info = SessionSetModificationRequest::builder(1)
+            .node_id(NodeId::new_ipv4(Ipv4Addr::LOCALHOST))
+            .marshal();
+
+        assert!(matches!(
+            missing_node_id,
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::NodeId,
+                ..
+            })
+        ));
+        assert!(matches!(
+            missing_change_info,
             Err(PfcpError::MissingMandatoryIe {
                 ie_type: IeType::PfcpSessionChangeInfo,
                 ..
