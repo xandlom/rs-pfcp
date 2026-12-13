@@ -557,6 +557,28 @@ impl AssociationUpdateRequestBuilder {
             self.ies,
         ))
     }
+
+    /// Builds the AssociationUpdateRequest message and marshals it to bytes in one step.
+    ///
+    /// This is a convenience method that combines `build()` and `marshal()`.
+    ///
+    /// # Panics
+    /// Panics if the required `node_id` IE is not set.
+    ///
+    /// # Example
+    /// ```
+    /// use rs_pfcp::ie::node_id::NodeId;
+    /// use rs_pfcp::message::association_update_request::AssociationUpdateRequestBuilder;
+    /// use std::net::Ipv4Addr;
+    ///
+    /// let node_id = NodeId::new_ipv4(Ipv4Addr::new(127, 0, 0, 1)).to_ie();
+    /// let bytes = AssociationUpdateRequestBuilder::new(1)
+    ///     .node_id(node_id)
+    ///     .marshal();
+    /// ```
+    pub fn marshal(self) -> Vec<u8> {
+        self.build().marshal()
+    }
 }
 
 #[cfg(test)]
@@ -790,5 +812,30 @@ mod tests {
                 .count(),
             2
         );
+    }
+
+    #[test]
+    fn test_association_update_request_builder_marshal() {
+        let node_id = NodeId::new_ipv4(Ipv4Addr::new(192, 168, 100, 1));
+        let node_id_ie = Ie::new(IeType::NodeId, node_id.marshal());
+        let up_features_ie = Ie::new(IeType::UpFunctionFeatures, vec![0xAB, 0xCD]);
+
+        let built = AssociationUpdateRequestBuilder::new(99999)
+            .node_id(node_id_ie.clone())
+            .up_function_features(up_features_ie.clone())
+            .build();
+        let bytes = AssociationUpdateRequestBuilder::new(99999)
+            .node_id(node_id_ie)
+            .up_function_features(up_features_ie)
+            .marshal();
+
+        assert_eq!(bytes, built.marshal());
+        assert_eq!(AssociationUpdateRequest::unmarshal(&bytes).unwrap(), built);
+    }
+
+    #[test]
+    #[should_panic(expected = "Node ID IE is required for AssociationUpdateRequest")]
+    fn test_association_update_request_builder_marshal_panic_missing_node_id() {
+        AssociationUpdateRequestBuilder::new(77777).marshal();
     }
 }

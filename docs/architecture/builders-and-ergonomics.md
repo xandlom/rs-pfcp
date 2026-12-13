@@ -8,21 +8,18 @@ Builders provide fluent construction and validation without forcing callers to m
 
 1. **Required fields in `new(...)`**: Mandatory identifiers (`seid`, `sequence`, `pdr_id`, `far_id`, `qer_id`, `urr_id`) are positional arguments to `Builder::new(...)` so callers cannot omit them at compile time.
 2. **Typed & convenience setters**: Message builders accept both domain types (e.g., `.node_id(Ipv4Addr::new(10, 0, 0, 1))`, `.fseid(seid, ip)`, `.add_pdr(pdr)`) and pre-built `Ie` values (`.node_id_ie(ie)`).
-3. **Direct `.marshal()` shortcut where available**: `18/25` message builders expose `.marshal(self)` alongside `.build(self)` to avoid an extra variable when sending straight onto a socket.
+3. **Direct `.marshal()` shortcut**: All 25 message builders expose `.marshal(self)` alongside `.build(self)` to avoid an extra variable when sending straight onto a socket.
 
 ---
 
 ## `.build()` vs `.marshal()` Across Messages
 
-- **All 25** message builders implement `.build(self)`.
-  - **6** validate mandatory IEs at `.build()` time and return `Result<Msg, PfcpError>`:
+- All **25** message builders implement both `.build(self)` and `.marshal(self)`:
+  - **6** validate mandatory IEs and return `Result<Msg, PfcpError>` / `Result<Vec<u8>, PfcpError>`:
     `NodeReportRequestBuilder`, `SessionEstablishmentRequestBuilder`, `SessionEstablishmentResponseBuilder`, `SessionReportResponseBuilder`, `SessionSetModificationRequestBuilder`, `SessionSetModificationResponseBuilder`.
-  - **19** return `Msg` directly.
-- **18/25** message builders also implement `.marshal(self)`:
-  - **4** return `Result<Vec<u8>, PfcpError>`: `SessionEstablishmentRequestBuilder`, `SessionEstablishmentResponseBuilder`, `SessionReportResponseBuilder`, `SessionSetModificationResponseBuilder`.
-  - **14** return `Vec<u8>` directly.
-- **7/25** message builders do **not** implement `.marshal()` — call `.build()` then `.marshal()`:
-  `AssociationReleaseRequestBuilder`, `AssociationUpdateRequestBuilder`, `NodeReportRequestBuilder`, `PfdManagementRequestBuilder`, `SessionSetDeletionRequestBuilder`, `SessionSetModificationRequestBuilder`, `VersionNotSupportedResponseBuilder`.
+  - **19** return `Msg` / `Vec<u8>` directly:
+    - **5** are infallible (all builder setters are optional): `PfdManagementRequestBuilder`, `VersionNotSupportedResponseBuilder`, `SessionModificationRequestBuilder`, `SessionDeletionRequestBuilder`, `SessionReportRequestBuilder`.
+    - **14** panic via `.expect(...)` in `.build()` and `.marshal()` if a mandatory IE is omitted. For non-panicking construction when building from dynamic/runtime config, **12** of these 14 expose `.try_build()` (returning `Result<Msg, PfcpError>` on `SessionSetDeletionRequestBuilder`/`SessionSetDeletionResponseBuilder` and `Result<Msg, &'static str>` on the other 10) — call `.try_build()?.marshal()`. `HeartbeatRequestBuilder` and `HeartbeatResponseBuilder` do not have `.try_build()`.
 
 See the complete truth table in [api-cheatsheet.md](../reference/api-cheatsheet.md#25-message-builder-truth-table).
 

@@ -134,6 +134,28 @@ impl SessionSetDeletionRequestBuilder {
             self.ies,
         ))
     }
+
+    /// Builds the SessionSetDeletionRequest message and marshals it to bytes in one step.
+    ///
+    /// This is a convenience method that combines `build()` and `marshal()`.
+    ///
+    /// # Panics
+    /// Panics if the required `node_id` IE is not set.
+    ///
+    /// # Example
+    /// ```
+    /// use rs_pfcp::ie::node_id::NodeId;
+    /// use rs_pfcp::message::session_set_deletion_request::SessionSetDeletionRequestBuilder;
+    /// use std::net::Ipv4Addr;
+    ///
+    /// let node_id = NodeId::new_ipv4(Ipv4Addr::new(127, 0, 0, 1)).to_ie();
+    /// let bytes = SessionSetDeletionRequestBuilder::new(1)
+    ///     .node_id(node_id)
+    ///     .marshal();
+    /// ```
+    pub fn marshal(self) -> Vec<u8> {
+        self.build().marshal()
+    }
 }
 
 impl Message for SessionSetDeletionRequest {
@@ -558,5 +580,31 @@ mod tests {
         let unmarshaled = SessionSetDeletionRequest::unmarshal(&marshaled).unwrap();
 
         assert_eq!(original, unmarshaled);
+    }
+
+    #[test]
+    fn test_session_set_deletion_request_builder_marshal() {
+        let node_id_ie = Ie::new(
+            IeType::NodeId,
+            NodeId::IPv4(Ipv4Addr::new(203, 0, 113, 100))
+                .marshal()
+                .to_vec(),
+        );
+
+        let built = SessionSetDeletionRequestBuilder::new(888)
+            .node_id(node_id_ie.clone())
+            .build();
+        let bytes = SessionSetDeletionRequestBuilder::new(888)
+            .node_id(node_id_ie)
+            .marshal();
+
+        assert_eq!(bytes, built.marshal());
+        assert_eq!(SessionSetDeletionRequest::unmarshal(&bytes).unwrap(), built);
+    }
+
+    #[test]
+    #[should_panic(expected = "Node ID is required")]
+    fn test_session_set_deletion_request_builder_marshal_missing_node_id() {
+        SessionSetDeletionRequestBuilder::new(123).marshal();
     }
 }

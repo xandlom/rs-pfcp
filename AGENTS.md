@@ -79,10 +79,10 @@ cargo bench -- --sample-size 10
 3. **Zero-length IEs**: Only `NetworkInstance` (22), `ApnDnn` (159), and `ForwardingPolicy` (41) permit zero-length payloads. `Ie::unmarshal()` rejects all other zero-length IEs with **`PfcpError::InvalidValue`** (not `ZeroLengthNotAllowed`).
 4. **Vendor-specific IEs**: Enterprise ID is **`u16` (2 bytes, `ENTERPRISE_ID_LEN = 2`)** via `Ie::new_vendor_specific(raw_type, enterprise_id, payload)` (no separate wrapper struct exists).
 5. **TLV wire rules**: Big-endian everywhere. IE header is `type: u16` + `length: u16` (+ optional `enterprise_id: u16` if `type & 0x8000 != 0`). IE `marshal()`/`unmarshal()` operate on **value bytes only** (no TLV header); `Ie::new()` / `.to_ie()` wraps into `Ie`.
-6. **Message builders (`25/25` `.build()`, `18/25` `.marshal()`)**:
-   - All 25 message builders implement `.build(self)` (`6` return `Result<Msg, PfcpError>`, `19` return `Msg`).
-   - `18/25` also implement `.marshal(self)` (`4` return `Result<Vec<u8>, PfcpError>`, `14` return `Vec<u8>`).
-   - `7/25` lack `.marshal()` (`AssociationReleaseRequestBuilder`, `AssociationUpdateRequestBuilder`, `NodeReportRequestBuilder`, `PfdManagementRequestBuilder`, `SessionSetDeletionRequestBuilder`, `SessionSetModificationRequestBuilder`, `VersionNotSupportedResponseBuilder`) — call `.build()` then `.marshal()`.
+6. **Message builders (`25/25` `.build()` and `.marshal()`)**:
+   - All 25 message builders implement both `.build(self)` and `.marshal(self)`.
+   - `6/25` return `Result<Msg, PfcpError>` / `Result<Vec<u8>, PfcpError>` (`NodeReportRequestBuilder`, `SessionEstablishmentRequestBuilder`, `SessionEstablishmentResponseBuilder`, `SessionReportResponseBuilder`, `SessionSetModificationRequestBuilder`, `SessionSetModificationResponseBuilder`).
+   - `19/25` return `Msg` / `Vec<u8>` directly: `5` are infallible (all remaining IEs optional) and `14` panic via `.expect()` in `.build()`/`.marshal()` if a mandatory IE is omitted (`12` of those `14` provide a non-panicking `.try_build()`, then call `.marshal()` on the built message; `HeartbeatRequestBuilder` and `HeartbeatResponseBuilder` do not have `.try_build()`).
 7. **`MessageComparator` with `parse()`**: `parse()` returns `Box<dyn Message>`; pass `msg1.as_ref(), msg2.as_ref()` to `MessageComparator::new(...)`.
 8. **`MessageDisplay`**: `.to_yaml()`, `.to_json()`, `.to_json_pretty()` require default feature `display` (`#[cfg(feature = "display")]`) and are implemented for sized `Message` types and `Box<dyn Message>`, not `&dyn Message`. Messages do not implement `std::fmt::Display` or `serde::Serialize`.
 9. **3GPP unit traps**:
