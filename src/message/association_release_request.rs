@@ -160,6 +160,28 @@ impl AssociationReleaseRequestBuilder {
 
         Ok(AssociationReleaseRequest::new(self.sequence, node_id))
     }
+
+    /// Builds the AssociationReleaseRequest message and marshals it to bytes in one step.
+    ///
+    /// This is a convenience method that combines `build()` and `marshal()`.
+    ///
+    /// # Panics
+    /// Panics if the required `node_id` IE is not set.
+    ///
+    /// # Example
+    /// ```
+    /// use rs_pfcp::ie::node_id::NodeId;
+    /// use rs_pfcp::message::association_release_request::AssociationReleaseRequestBuilder;
+    /// use std::net::Ipv4Addr;
+    ///
+    /// let node_id = NodeId::new_ipv4(Ipv4Addr::new(127, 0, 0, 1)).to_ie();
+    /// let bytes = AssociationReleaseRequestBuilder::new(1)
+    ///     .node_id(node_id)
+    ///     .marshal();
+    /// ```
+    pub fn marshal(self) -> Vec<u8> {
+        self.build().marshal()
+    }
 }
 
 #[cfg(test)]
@@ -227,5 +249,27 @@ mod tests {
         let unmarshaled = AssociationReleaseRequest::unmarshal(&marshaled).unwrap();
 
         assert_eq!(original, unmarshaled);
+    }
+
+    #[test]
+    fn test_association_release_request_builder_marshal() {
+        let node_id = NodeId::new_ipv4(Ipv4Addr::new(192, 168, 1, 1));
+        let node_ie = Ie::new(IeType::NodeId, node_id.marshal());
+
+        let built = AssociationReleaseRequestBuilder::new(12345)
+            .node_id(node_ie.clone())
+            .build();
+        let bytes = AssociationReleaseRequestBuilder::new(12345)
+            .node_id(node_ie)
+            .marshal();
+
+        assert_eq!(bytes, built.marshal());
+        assert_eq!(AssociationReleaseRequest::unmarshal(&bytes).unwrap(), built);
+    }
+
+    #[test]
+    #[should_panic(expected = "Node ID IE is required for AssociationReleaseRequest")]
+    fn test_association_release_request_builder_marshal_panic() {
+        AssociationReleaseRequestBuilder::new(12345).marshal();
     }
 }
