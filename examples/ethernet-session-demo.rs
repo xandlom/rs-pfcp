@@ -293,7 +293,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("4️⃣  Creating Session Modification Response");
     println!("{}", "-".repeat(60));
 
-    let mod_resp_bytes = SessionModificationResponseBuilder::accepted(up_seid, seq_num).marshal();
+    let mod_resp_bytes =
+        SessionModificationResponseBuilder::accepted(up_seid, seq_num).marshal()?;
 
     println!(
         "   ✅ Session Modification Response created ({} bytes)",

@@ -138,29 +138,19 @@ impl SessionSetDeletionResponseBuilder {
     }
 
     /// Builds the Session Set Deletion Response message.
-    /// Panics if required fields are missing.
-    pub fn build(self) -> SessionSetDeletionResponse {
-        let node_id = self.node_id.expect("Node ID is required");
-        let cause = self.cause.expect("Cause is required");
-        SessionSetDeletionResponse::new(self.sequence, node_id, cause, self.offending_ie, self.ies)
-    }
-
-    /// Tries to build the Session Set Deletion Response message.
-    /// Returns an error if required fields are missing.
-    pub fn try_build(self) -> Result<SessionSetDeletionResponse, PfcpError> {
-        let node_id = self.node_id.ok_or_else(|| {
-            PfcpError::validation_error(
-                "SessionSetDeletionResponseBuilder",
-                "node_id",
-                "Node ID is required",
-            )
+    ///
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if required `node_id` or `cause` IEs are not set.
+    pub fn build(self) -> Result<SessionSetDeletionResponse, PfcpError> {
+        let node_id = self.node_id.ok_or(PfcpError::MissingMandatoryIe {
+            ie_type: IeType::NodeId,
+            message_type: Some(MsgType::SessionSetDeletionResponse),
+            parent_ie: None,
         })?;
-        let cause = self.cause.ok_or_else(|| {
-            PfcpError::validation_error(
-                "SessionSetDeletionResponseBuilder",
-                "cause",
-                "Cause is required",
-            )
+        let cause = self.cause.ok_or(PfcpError::MissingMandatoryIe {
+            ie_type: IeType::Cause,
+            message_type: Some(MsgType::SessionSetDeletionResponse),
+            parent_ie: None,
         })?;
         Ok(SessionSetDeletionResponse::new(
             self.sequence,
@@ -175,6 +165,9 @@ impl SessionSetDeletionResponseBuilder {
     ///
     /// This is a convenience method that combines `build()` and `marshal()`.
     ///
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if required `node_id` or `cause` IEs are not set.
+    ///
     /// # Example
     /// ```
     /// use rs_pfcp::message::session_set_deletion_response::SessionSetDeletionResponseBuilder;
@@ -185,10 +178,11 @@ impl SessionSetDeletionResponseBuilder {
     /// let bytes = SessionSetDeletionResponseBuilder::new(1)
     ///     .node_id(node_id)
     ///     .cause(CauseValue::RequestAccepted)
-    ///     .marshal();
+    ///     .marshal()?;
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
-    pub fn marshal(self) -> Vec<u8> {
-        self.build().marshal()
+    pub fn marshal(self) -> Result<Vec<u8>, PfcpError> {
+        Ok(self.build()?.marshal())
     }
 }
 
@@ -533,7 +527,8 @@ mod tests {
         let message = SessionSetDeletionResponseBuilder::new(123)
             .node_id(node_id_ie.clone())
             .cause_ie(cause_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*message.sequence(), 123);
         assert_eq!(message.node_id, node_id_ie);
@@ -560,7 +555,8 @@ mod tests {
             .node_id(node_id_ie.clone())
             .cause_ie(cause_ie.clone())
             .offending_ie(offending_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*message.sequence(), 456);
         assert_eq!(message.node_id, node_id_ie);
@@ -589,7 +585,8 @@ mod tests {
             .node_id(node_id_ie.clone())
             .cause_ie(cause_ie.clone())
             .additional_ies(additional_ies.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*message.sequence(), 789);
         assert_eq!(message.node_id, node_id_ie);
@@ -619,7 +616,8 @@ mod tests {
             .cause_ie(cause_ie.clone())
             .add_ie(timer_ie.clone())
             .add_ie(load_control_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*message.sequence(), 555);
         assert_eq!(message.ies.len(), 2);
@@ -647,7 +645,8 @@ mod tests {
             .cause_ie(cause_ie.clone())
             .offending_ie(offending_ie.clone())
             .add_ie(timer_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*message.sequence(), 777);
         assert_eq!(message.node_id, node_id_ie);
@@ -658,81 +657,58 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "Node ID is required")]
     fn test_session_set_deletion_response_builder_missing_node_id() {
         let cause_ie = Ie::new(
             IeType::Cause,
             Cause::new(CauseValue::RequestAccepted).marshal().to_vec(),
         );
-        SessionSetDeletionResponseBuilder::new(123)
-            .cause_ie(cause_ie)
-            .build();
+        assert!(matches!(
+            SessionSetDeletionResponseBuilder::new(123)
+                .cause_ie(cause_ie.clone())
+                .build(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::NodeId,
+                message_type: Some(MsgType::SessionSetDeletionResponse),
+                parent_ie: None,
+            })
+        ));
+        assert!(matches!(
+            SessionSetDeletionResponseBuilder::new(123)
+                .cause_ie(cause_ie)
+                .marshal(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::NodeId,
+                message_type: Some(MsgType::SessionSetDeletionResponse),
+                parent_ie: None,
+            })
+        ));
     }
 
     #[test]
-    #[should_panic(expected = "Cause is required")]
     fn test_session_set_deletion_response_builder_missing_cause() {
         let node_id_ie = Ie::new(
             IeType::NodeId,
             NodeId::IPv4(Ipv4Addr::new(10, 0, 0, 1)).marshal().to_vec(),
         );
-        SessionSetDeletionResponseBuilder::new(123)
-            .node_id(node_id_ie)
-            .build();
-    }
-
-    #[test]
-    fn test_session_set_deletion_response_builder_try_build_success() {
-        let node_id_ie = Ie::new(
-            IeType::NodeId,
-            NodeId::IPv4(Ipv4Addr::new(10, 0, 0, 1)).marshal().to_vec(),
-        );
-        let cause_ie = Ie::new(
-            IeType::Cause,
-            Cause::new(CauseValue::RequestAccepted).marshal().to_vec(),
-        );
-
-        let result = SessionSetDeletionResponseBuilder::new(999)
-            .node_id(node_id_ie.clone())
-            .cause_ie(cause_ie.clone())
-            .try_build();
-
-        assert!(result.is_ok());
-        let message = result.unwrap();
-        assert_eq!(*message.sequence(), 999);
-        assert_eq!(message.node_id, node_id_ie);
-        assert_eq!(message.cause, cause_ie);
-    }
-
-    #[test]
-    fn test_session_set_deletion_response_builder_try_build_missing_node_id() {
-        let cause_ie = Ie::new(
-            IeType::Cause,
-            Cause::new(CauseValue::RequestAccepted).marshal().to_vec(),
-        );
-        let result = SessionSetDeletionResponseBuilder::new(123)
-            .cause_ie(cause_ie)
-            .try_build();
-        assert!(result.is_err());
         assert!(matches!(
-            result.unwrap_err(),
-            PfcpError::ValidationError { .. }
+            SessionSetDeletionResponseBuilder::new(123)
+                .node_id(node_id_ie.clone())
+                .build(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::Cause,
+                message_type: Some(MsgType::SessionSetDeletionResponse),
+                parent_ie: None,
+            })
         ));
-    }
-
-    #[test]
-    fn test_session_set_deletion_response_builder_try_build_missing_cause() {
-        let node_id_ie = Ie::new(
-            IeType::NodeId,
-            NodeId::IPv4(Ipv4Addr::new(10, 0, 0, 1)).marshal().to_vec(),
-        );
-        let result = SessionSetDeletionResponseBuilder::new(123)
-            .node_id(node_id_ie)
-            .try_build();
-        assert!(result.is_err());
         assert!(matches!(
-            result.unwrap_err(),
-            PfcpError::ValidationError { .. }
+            SessionSetDeletionResponseBuilder::new(123)
+                .node_id(node_id_ie)
+                .marshal(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::Cause,
+                message_type: Some(MsgType::SessionSetDeletionResponse),
+                parent_ie: None,
+            })
         ));
     }
 
@@ -752,7 +728,8 @@ mod tests {
         let original = SessionSetDeletionResponseBuilder::new(888)
             .node_id(node_id_ie)
             .cause_ie(cause_ie)
-            .build();
+            .build()
+            .unwrap();
         let marshaled = original.marshal();
         let unmarshaled = SessionSetDeletionResponse::unmarshal(&marshaled).unwrap();
 

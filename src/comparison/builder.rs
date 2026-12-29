@@ -540,10 +540,12 @@ mod tests {
     fn test_new_same_type() {
         let msg1 = HeartbeatRequestBuilder::new(100)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let msg2 = HeartbeatRequestBuilder::new(200)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let _comparator = MessageComparator::new(&msg1, &msg2);
         // Should not panic
@@ -556,10 +558,12 @@ mod tests {
     fn test_builder_chaining() {
         let msg1 = HeartbeatRequestBuilder::new(100)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let msg2 = HeartbeatRequestBuilder::new(200)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let comparator = MessageComparator::new(&msg1, &msg2)
             .ignore_sequence()
@@ -577,10 +581,12 @@ mod tests {
     fn test_preset_test_mode() {
         let msg1 = HeartbeatRequestBuilder::new(100)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let msg2 = HeartbeatRequestBuilder::new(200)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let comparator = MessageComparator::new(&msg1, &msg2).test_mode();
 
@@ -594,10 +600,12 @@ mod tests {
     fn test_preset_strict_mode() {
         let msg1 = HeartbeatRequestBuilder::new(100)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let msg2 = HeartbeatRequestBuilder::new(200)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let comparator = MessageComparator::new(&msg1, &msg2).strict_mode();
 
@@ -610,7 +618,8 @@ mod tests {
     fn test_new_unchecked_allows_different_message_types() {
         let hb = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let del = SessionDeletionRequestBuilder::new(100u64, 1u32).build();
 
         // Should not panic even though message types differ.
@@ -626,7 +635,8 @@ mod tests {
     fn test_new_panics_on_mismatched_message_types() {
         let hb = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let del = SessionDeletionRequestBuilder::new(100u64, 1u32).build();
 
         let _ = MessageComparator::new(&hb, &del);
@@ -666,10 +676,12 @@ mod tests {
         let ts2 = ts1 + std::time::Duration::from_secs(1_000);
         let msg1 = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(ts1)
-            .build();
+            .build()
+            .unwrap();
         let msg2 = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(ts2)
-            .build();
+            .build()
+            .unwrap();
 
         let comparator = MessageComparator::new(&msg1, &msg2).ignore_recovery_timestamp();
         assert!(comparator
@@ -685,10 +697,12 @@ mod tests {
     fn test_timestamp_tolerance_secs_setter() {
         let msg1 = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let msg2 = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let comparator = MessageComparator::new(&msg1, &msg2).timestamp_tolerance_secs(5);
         assert_eq!(comparator.options.timestamp_tolerance_secs, Some(5));
@@ -700,11 +714,13 @@ mod tests {
         let msg1 = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(ts)
             .source_ip_address(Ipv4Addr::new(1, 2, 3, 4))
-            .build();
+            .build()
+            .unwrap();
         let msg2 = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(ts)
             .source_ip_address(Ipv4Addr::new(5, 6, 7, 8))
-            .build();
+            .build()
+            .unwrap();
 
         let comparator =
             MessageComparator::new(&msg1, &msg2).ignore_ie_types(&[IeType::SourceIpAddress]);
@@ -722,11 +738,13 @@ mod tests {
         let msg1 = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(ts)
             .source_ip_address(Ipv4Addr::new(1, 2, 3, 4))
-            .build();
+            .build()
+            .unwrap();
         let msg2 = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(ts)
             .source_ip_address(Ipv4Addr::new(5, 6, 7, 8))
-            .build();
+            .build()
+            .unwrap();
 
         // Focus only on RecoveryTimeStamp - source IP mismatch should be ignored.
         let comparator =
@@ -746,10 +764,12 @@ mod tests {
     fn test_ie_multiplicity_mode_setter() {
         let msg1 = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let msg2 = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let comparator =
             MessageComparator::new(&msg1, &msg2).ie_multiplicity_mode(IeMultiplicityMode::Lenient);
@@ -765,10 +785,12 @@ mod tests {
         let msg1 = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(ts)
             .source_ip_address(Ipv4Addr::new(1, 2, 3, 4))
-            .build();
+            .build()
+            .unwrap();
         let msg2 = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(ts)
-            .build();
+            .build()
+            .unwrap();
 
         // Default (Strict) mode: extra IE on the left is a mismatch.
         let result = MessageComparator::new(&msg1, &msg2).compare().unwrap();
@@ -795,10 +817,12 @@ mod tests {
     fn test_deep_and_shallow_compare_grouped_ies_setters() {
         let msg1 = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let msg2 = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let comparator = MessageComparator::new(&msg1, &msg2).deep_compare_grouped_ies();
         assert!(comparator.options.deep_compare_grouped);
@@ -811,10 +835,12 @@ mod tests {
     fn test_semantic_comparison_for_and_semantic_mode_setters() {
         let msg1 = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let msg2 = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let comparator =
             MessageComparator::new(&msg1, &msg2).semantic_comparison_for(IeType::Fteid);
@@ -831,10 +857,12 @@ mod tests {
     fn test_max_differences_and_include_payload_in_diff_setters() {
         let msg1 = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let msg2 = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let comparator = MessageComparator::new(&msg1, &msg2)
             .max_differences(3)
@@ -847,10 +875,12 @@ mod tests {
     fn test_semantic_preset_and_audit_mode_presets() {
         let msg1 = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let msg2 = HeartbeatRequestBuilder::new(2)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let comparator = MessageComparator::new(&msg1, &msg2).semantic_preset();
         assert!(comparator.options.ignore_sequence);
@@ -875,10 +905,12 @@ mod tests {
         let ts = SystemTime::now();
         let msg1 = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(ts)
-            .build();
+            .build()
+            .unwrap();
         let msg2 = HeartbeatRequestBuilder::new(2)
             .recovery_time_stamp(ts)
-            .build();
+            .build()
+            .unwrap();
 
         let result = MessageComparator::new(&msg1, &msg2).compare().unwrap();
         assert!(!result.is_match);

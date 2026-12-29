@@ -95,7 +95,7 @@ fn demo_roundtrip() -> Result<(), Box<dyn std::error::Error>> {
     // Create a heartbeat request
     let original = HeartbeatRequestBuilder::new(12345)
         .recovery_time_stamp(SystemTime::now())
-        .build();
+        .build()?;
 
     println!("  Original message: HeartbeatRequest (seq=12345)");
 
@@ -176,11 +176,11 @@ fn demo_semantic() -> Result<(), Box<dyn std::error::Error>> {
     let msg1 = HeartbeatRequestBuilder::new(100)
         .recovery_time_stamp(SystemTime::now())
         .ies(vec![ie1])
-        .build();
+        .build()?;
     let msg2 = HeartbeatRequestBuilder::new(100)
         .recovery_time_stamp(SystemTime::now())
         .ies(vec![ie2])
-        .build();
+        .build()?;
 
     // Strict comparison (will fail - different bytes)
     println!(
@@ -246,10 +246,10 @@ fn demo_timestamp() -> Result<(), Box<dyn std::error::Error>> {
 
     let msg1 = HeartbeatRequestBuilder::new(200)
         .recovery_time_stamp(time1)
-        .build();
+        .build()?;
     let msg2 = HeartbeatRequestBuilder::new(200)
         .recovery_time_stamp(time2)
-        .build();
+        .build()?;
 
     println!("  Time difference: 3 seconds");
 
@@ -323,12 +323,12 @@ fn demo_validation() -> Result<(), Box<dyn std::error::Error>> {
     let complete = HeartbeatRequestBuilder::new(300)
         .recovery_time_stamp(SystemTime::now())
         .source_ip_address(IpAddr::V4(Ipv4Addr::new(10, 0, 0, 1)))
-        .build();
+        .build()?;
 
     // Create a minimal heartbeat (only mandatory IEs)
     let minimal = HeartbeatRequestBuilder::new(300)
         .recovery_time_stamp(SystemTime::now())
-        .build();
+        .build()?;
 
     println!("  Complete message: {} IEs", complete.all_ies().len());
     println!("  Minimal message: {} IEs", minimal.all_ies().len());
@@ -401,12 +401,12 @@ fn demo_diff() -> Result<(), Box<dyn std::error::Error>> {
     // Create two different messages
     let msg1 = HeartbeatRequestBuilder::new(400)
         .recovery_time_stamp(SystemTime::now())
-        .build();
+        .build()?;
 
     let msg2 = HeartbeatRequestBuilder::new(401)
         .recovery_time_stamp(SystemTime::now() + Duration::from_secs(10))
         .source_ip_address(IpAddr::V4(Ipv4Addr::new(10, 0, 0, 1)))
-        .build();
+        .build()?;
 
     println!("  Message 1: HeartbeatRequest (seq=400, 1 IE)");
     println!("  Message 2: HeartbeatRequest (seq=401, 2 IEs)");

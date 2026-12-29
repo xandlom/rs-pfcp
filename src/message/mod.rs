@@ -745,7 +745,8 @@ mod tests {
 
         let msg = HeartbeatRequestBuilder::new(12345)
             .recovery_time_stamp_ie(recovery_ie)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = msg.marshal();
         let parsed = parse(&marshaled).unwrap();
@@ -765,7 +766,8 @@ mod tests {
 
         let msg = HeartbeatResponseBuilder::new(54321)
             .recovery_time_stamp_ie(recovery_ie)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = msg.marshal();
         let parsed = parse(&marshaled).unwrap();
@@ -783,7 +785,8 @@ mod tests {
         let msg = AssociationSetupRequestBuilder::new(11111)
             .node_id(Ipv4Addr::new(192, 168, 1, 1))
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = msg.marshal();
         let parsed = parse(&marshaled).unwrap();
@@ -975,7 +978,8 @@ mod tests {
 
         let original = HeartbeatRequestBuilder::new(12345)
             .recovery_time_stamp_ie(recovery_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = original.marshal();
         let parsed = parse(&marshaled).unwrap();

@@ -25,7 +25,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let bytes = HeartbeatRequestBuilder::new(1)
         .recovery_time_stamp(SystemTime::now())
-        .marshal();
+        .marshal()?;
 
     socket.send_to(&bytes, "127.0.0.1:8805")?;
     Ok(())

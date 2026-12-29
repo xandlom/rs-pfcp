@@ -22,7 +22,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         // Create and send heartbeat response with same sequence number
                         let response_bytes = HeartbeatResponseBuilder::new(hbreq.sequence())
                             .recovery_time_stamp(SystemTime::now())
-                            .marshal();
+                            .marshal()?;
 
                         socket.send_to(&response_bytes, addr)?;
                         println!("Sent Heartbeat Response to {addr}");

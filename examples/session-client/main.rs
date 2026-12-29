@@ -190,7 +190,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let assoc_req_bytes = AssociationSetupRequestBuilder::new(1)
         .node_id(interface_ipv4)
         .recovery_time_stamp(std::time::SystemTime::now())
-        .marshal();
+        .marshal()?;
     socket.send(&assoc_req_bytes)?;
     let mut buf = [0; 1024];
     let (_len, _) = socket.recv_from(&mut buf)?;

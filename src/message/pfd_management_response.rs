@@ -196,7 +196,8 @@ impl PfdManagementResponseBuilder {
     ///
     /// let response = PfdManagementResponseBuilder::new(1)
     ///     .cause(CauseValue::RequestAccepted)
-    ///     .build();
+    ///     .build()?;
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
     ///
     /// [`cause_accepted`]: #method.cause_accepted
@@ -268,7 +269,8 @@ impl PfdManagementResponseBuilder {
     /// let response = PfdManagementResponseBuilder::new(1)
     ///     .cause_accepted()
     ///     .node_id(Ipv4Addr::new(192, 168, 1, 1))
-    ///     .build();
+    ///     .build()?;
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
     ///
     /// [`node_id_fqdn`]: #method.node_id_fqdn
@@ -297,7 +299,8 @@ impl PfdManagementResponseBuilder {
     /// let response = PfdManagementResponseBuilder::new(1)
     ///     .cause_accepted()
     ///     .node_id_fqdn("upf.example.com")
-    ///     .build();
+    ///     .build()?;
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
     ///
     /// [`node_id`]: #method.node_id
@@ -322,30 +325,14 @@ impl PfdManagementResponseBuilder {
 
     /// Builds the PfdManagementResponse message.
     ///
-    /// # Panics
-    /// Panics if the required cause IE is not set.
-    pub fn build(self) -> PfdManagementResponse {
-        let cause = self
-            .cause
-            .expect("Cause IE is required for PfdManagementResponse");
-
-        PfdManagementResponse::new(
-            self.sequence,
-            cause,
-            self.offending_ie,
-            self.node_id,
-            self.ies,
-        )
-    }
-
-    /// Tries to build the PfdManagementResponse message.
-    ///
-    /// # Returns
-    /// Returns an error if the required cause IE is not set.
-    pub fn try_build(self) -> Result<PfdManagementResponse, &'static str> {
-        let cause = self
-            .cause
-            .ok_or("Cause IE is required for PfdManagementResponse")?;
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if the required `cause` IE is not set.
+    pub fn build(self) -> Result<PfdManagementResponse, PfcpError> {
+        let cause = self.cause.ok_or(PfcpError::MissingMandatoryIe {
+            ie_type: IeType::Cause,
+            message_type: Some(MsgType::PfdManagementResponse),
+            parent_ie: None,
+        })?;
 
         Ok(PfdManagementResponse::new(
             self.sequence,
@@ -360,6 +347,9 @@ impl PfdManagementResponseBuilder {
     ///
     /// This is a convenience method that combines `build()` and `marshal()`.
     ///
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if the required `cause` IE is not set.
+    ///
     /// # Example
     /// ```
     /// use rs_pfcp::message::pfd_management_response::PfdManagementResponseBuilder;
@@ -367,10 +357,11 @@ impl PfdManagementResponseBuilder {
     ///
     /// let bytes = PfdManagementResponseBuilder::new(1)
     ///     .cause(CauseValue::RequestAccepted)
-    ///     .marshal();
+    ///     .marshal()?;
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
-    pub fn marshal(self) -> Vec<u8> {
-        self.build().marshal()
+    pub fn marshal(self) -> Result<Vec<u8>, PfcpError> {
+        Ok(self.build()?.marshal())
     }
 }
 
@@ -386,7 +377,8 @@ mod tests {
 
         let response = PfdManagementResponseBuilder::new(12345)
             .cause_ie(cause_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 12345);
         assert_eq!(response.msg_type(), MsgType::PfdManagementResponse);
@@ -405,7 +397,8 @@ mod tests {
         let response = PfdManagementResponseBuilder::new(12345)
             .cause_ie(cause_ie.clone())
             .offending_ie(offending_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 12345);
         assert_eq!(response.cause, cause_ie);
@@ -426,7 +419,8 @@ mod tests {
             .cause_ie(cause_ie.clone())
             .ie(ie1.clone())
             .ies(vec![ie2.clone(), ie3.clone()])
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 98765);
         assert_eq!(response.cause, cause_ie);
@@ -448,7 +442,8 @@ mod tests {
             .cause_ie(cause_ie.clone())
             .offending_ie(offending_ie.clone())
             .ie(additional_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 55555);
         assert_eq!(response.cause, cause_ie);
@@ -458,35 +453,23 @@ mod tests {
     }
 
     #[test]
-    fn test_pfd_management_response_builder_try_build_success() {
-        let cause = Cause::new(CauseValue::RequestAccepted);
-        let cause_ie = Ie::new(IeType::Cause, cause.marshal().to_vec());
-
-        let result = PfdManagementResponseBuilder::new(12345)
-            .cause_ie(cause_ie.clone())
-            .try_build();
-
-        assert!(result.is_ok());
-        let response = result.unwrap();
-        assert_eq!(*response.sequence(), 12345);
-        assert_eq!(response.cause, cause_ie);
-    }
-
-    #[test]
-    fn test_pfd_management_response_builder_try_build_missing_cause() {
-        let result = PfdManagementResponseBuilder::new(12345).try_build();
-
-        assert!(result.is_err());
-        assert_eq!(
-            result.unwrap_err(),
-            "Cause IE is required for PfdManagementResponse"
-        );
-    }
-
-    #[test]
-    #[should_panic(expected = "Cause IE is required for PfdManagementResponse")]
-    fn test_pfd_management_response_builder_build_panic() {
-        PfdManagementResponseBuilder::new(12345).build();
+    fn test_pfd_management_response_builder_missing_cause() {
+        assert!(matches!(
+            PfdManagementResponseBuilder::new(12345).build(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::Cause,
+                message_type: Some(MsgType::PfdManagementResponse),
+                parent_ie: None,
+            })
+        ));
+        assert!(matches!(
+            PfdManagementResponseBuilder::new(12345).marshal(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::Cause,
+                message_type: Some(MsgType::PfdManagementResponse),
+                parent_ie: None,
+            })
+        ));
     }
 
     #[test]
@@ -499,7 +482,8 @@ mod tests {
         let original = PfdManagementResponseBuilder::new(77777)
             .cause_ie(cause_ie)
             .offending_ie(offending_ie)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = original.marshal();
         let unmarshaled = PfdManagementResponse::unmarshal(&marshaled).unwrap();
@@ -521,7 +505,8 @@ mod tests {
         let response = PfdManagementResponseBuilder::new(12345)
             .cause_ie(cause_ie.clone())
             .node_id_ie(node_id_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 12345);
         assert_eq!(response.cause, cause_ie);
@@ -537,7 +522,8 @@ mod tests {
         let response = PfdManagementResponseBuilder::new(12345)
             .cause_accepted()
             .node_id(Ipv4Addr::new(10, 0, 0, 1))
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 12345);
         assert!(response.node_id.is_some());
@@ -552,7 +538,8 @@ mod tests {
         let response = PfdManagementResponseBuilder::new(54321)
             .cause_accepted()
             .node_id_fqdn("upf.example.com")
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 54321);
         assert!(response.node_id.is_some());
@@ -569,7 +556,8 @@ mod tests {
         let original = PfdManagementResponseBuilder::new(99999)
             .cause_accepted()
             .node_id(Ipv4Addr::new(172, 16, 0, 1))
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = original.marshal();
         let unmarshaled = PfdManagementResponse::unmarshal(&marshaled).unwrap();
@@ -585,7 +573,8 @@ mod tests {
         let response = PfdManagementResponseBuilder::new(11111)
             .cause_accepted()
             .node_id(Ipv4Addr::new(192, 0, 2, 1))
-            .build();
+            .build()
+            .unwrap();
 
         let all_ies = response.all_ies();
 
@@ -604,7 +593,8 @@ mod tests {
     fn test_pfd_management_response_minimal_without_node_id() {
         let response = PfdManagementResponseBuilder::new(22222)
             .cause_accepted()
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 22222);
         assert!(response.node_id.is_none());
@@ -628,7 +618,8 @@ mod tests {
             .offending_ie(offending_ie.clone())
             .node_id(Ipv4Addr::new(203, 0, 113, 1))
             .ie(additional_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 33333);
         assert_eq!(response.cause, cause_ie);

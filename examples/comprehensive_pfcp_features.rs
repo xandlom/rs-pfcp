@@ -317,7 +317,7 @@ fn complete_integration_example() -> Result<(), Box<dyn std::error::Error>> {
     let _association_response = AssociationSetupResponseBuilder::new(101)
         .cause_accepted()
         .node_id(Ipv4Addr::new(10, 0, 0, 2))
-        .build();
+        .build()?;
 
     println!("🤝 Association Setup Response created");
     println!("   Sequence: {}", 101);

@@ -107,7 +107,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let mod_resp = SessionModificationResponseBuilder::accepted(0x987654321u64, 1002u32)
         .pdn_type(ipv4_pdn) // ✅ PDN Type included in response to confirm change
-        .build();
+        .build()?;
 
     println!("   📥 Session Modification Response created with PDN Type confirmation: IPv4");
     println!(

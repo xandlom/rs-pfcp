@@ -386,7 +386,8 @@ impl AssociationSetupResponseBuilder {
     /// let response = AssociationSetupResponseBuilder::new(1)
     ///     .cause(CauseValue::RequestAccepted)
     ///     .node_id(Ipv4Addr::new(127, 0, 0, 1))
-    ///     .build();
+    ///     .build()?;
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
     ///
     /// [`cause_accepted`]: #method.cause_accepted
@@ -413,7 +414,8 @@ impl AssociationSetupResponseBuilder {
     /// let response = AssociationSetupResponseBuilder::new(1)
     ///     .cause_accepted()
     ///     .node_id(Ipv4Addr::new(127, 0, 0, 1))
-    ///     .build();
+    ///     .build()?;
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
     pub fn cause_accepted(self) -> Self {
         self.cause(crate::ie::cause::CauseValue::RequestAccepted)
@@ -580,45 +582,19 @@ impl AssociationSetupResponseBuilder {
 
     /// Builds the AssociationSetupResponse message.
     ///
-    /// # Panics
-    /// Panics if required cause or node_id IEs are not set.
-    pub fn build(self) -> AssociationSetupResponse {
-        let cause = self
-            .cause
-            .expect("Cause IE is required for AssociationSetupResponse");
-        let node_id = self
-            .node_id
-            .expect("Node ID IE is required for AssociationSetupResponse");
-
-        AssociationSetupResponse::new(
-            self.sequence,
-            cause,
-            node_id,
-            self.up_function_features,
-            self.cp_function_features,
-            self.recovery_time_stamp,
-            self.alternative_smf_ip_addresses,
-            self.smf_set_id,
-            self.pfcpas_rsp_flags,
-            self.gtpu_path_qos_control_information,
-            self.nf_instance_id,
-            self.ue_ip_address_pool_information,
-            self.clock_drift_report,
-            self.ies,
-        )
-    }
-
-    /// Tries to build the AssociationSetupResponse message.
-    ///
-    /// # Returns
-    /// Returns an error if required IEs are not set.
-    pub fn try_build(self) -> Result<AssociationSetupResponse, &'static str> {
-        let cause = self
-            .cause
-            .ok_or("Cause IE is required for AssociationSetupResponse")?;
-        let node_id = self
-            .node_id
-            .ok_or("Node ID IE is required for AssociationSetupResponse")?;
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if required `cause` or `node_id` IEs are not set.
+    pub fn build(self) -> Result<AssociationSetupResponse, PfcpError> {
+        let cause = self.cause.ok_or(PfcpError::MissingMandatoryIe {
+            ie_type: IeType::Cause,
+            message_type: Some(MsgType::AssociationSetupResponse),
+            parent_ie: None,
+        })?;
+        let node_id = self.node_id.ok_or(PfcpError::MissingMandatoryIe {
+            ie_type: IeType::NodeId,
+            message_type: Some(MsgType::AssociationSetupResponse),
+            parent_ie: None,
+        })?;
 
         Ok(AssociationSetupResponse::new(
             self.sequence,
@@ -640,12 +616,12 @@ impl AssociationSetupResponseBuilder {
 
     /// Builds the AssociationSetupResponse message and marshals it to bytes in one step.
     ///
-    /// This is a convenience method equivalent to calling `.build().marshal()`.
+    /// This is a convenience method equivalent to calling `self.build()?.marshal()`.
     ///
-    /// # Panics
-    /// Panics if required IEs (Cause, Node ID) are not set.
-    pub fn marshal(self) -> Vec<u8> {
-        self.build().marshal()
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if required `cause` or `node_id` IEs are not set.
+    pub fn marshal(self) -> Result<Vec<u8>, PfcpError> {
+        Ok(self.build()?.marshal())
     }
 }
 
@@ -669,7 +645,8 @@ mod tests {
         let response = AssociationSetupResponseBuilder::new(12345)
             .cause_ie(cause_ie.clone())
             .node_id_ie(node_id_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 12345);
         assert_eq!(response.seid(), None); // Association messages have no SEID
@@ -696,7 +673,8 @@ mod tests {
             .cause_ie(cause_ie.clone())
             .node_id_ie(node_id_ie.clone())
             .up_function_features(up_features_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 67890);
         assert_eq!(response.cause, cause_ie);
@@ -720,7 +698,8 @@ mod tests {
             .cause_ie(cause_ie.clone())
             .node_id_ie(node_id_ie.clone())
             .cp_function_features(cp_features_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 11111);
         assert_eq!(response.cause, cause_ie);
@@ -745,7 +724,8 @@ mod tests {
             .cause_ie(cause_ie.clone())
             .node_id_ie(node_id_ie.clone())
             .recovery_time_stamp_ie(recovery_time_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 22222);
         assert_eq!(response.cause, cause_ie);
@@ -772,7 +752,8 @@ mod tests {
             .node_id_ie(node_id_ie.clone())
             .ie(ie1.clone())
             .ies(vec![ie2.clone(), ie3.clone()])
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 33333);
         assert_eq!(response.cause, cause_ie);
@@ -806,7 +787,8 @@ mod tests {
             .cp_function_features(cp_features_ie.clone())
             .recovery_time_stamp_ie(recovery_time_ie.clone())
             .ie(additional_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 44444);
         assert_eq!(response.cause, cause_ie);
@@ -819,77 +801,57 @@ mod tests {
     }
 
     #[test]
-    fn test_association_setup_response_builder_try_build_success() {
-        let cause = Cause::new(CauseValue::RequestAccepted);
-        let cause_ie = Ie::new(IeType::Cause, cause.marshal().to_vec());
-
-        let node_id = NodeId::new_ipv4(Ipv4Addr::new(192, 168, 100, 1));
-        let node_id_ie = Ie::new(IeType::NodeId, node_id.marshal());
-
-        let result = AssociationSetupResponseBuilder::new(55555)
-            .cause_ie(cause_ie.clone())
-            .node_id_ie(node_id_ie.clone())
-            .try_build();
-
-        assert!(result.is_ok());
-        let response = result.unwrap();
-        assert_eq!(*response.sequence(), 55555);
-        assert_eq!(response.cause, cause_ie);
-        assert_eq!(response.node_id, node_id_ie);
-    }
-
-    #[test]
-    fn test_association_setup_response_builder_try_build_missing_cause() {
+    fn test_association_setup_response_builder_missing_cause() {
         let node_id = NodeId::new_ipv4(Ipv4Addr::new(192, 168, 1, 2));
         let node_id_ie = Ie::new(IeType::NodeId, node_id.marshal());
 
-        let result = AssociationSetupResponseBuilder::new(66666)
-            .node_id_ie(node_id_ie)
-            .try_build();
-
-        assert!(result.is_err());
-        assert_eq!(
-            result.unwrap_err(),
-            "Cause IE is required for AssociationSetupResponse"
-        );
+        assert!(matches!(
+            AssociationSetupResponseBuilder::new(66666)
+                .node_id_ie(node_id_ie.clone())
+                .build(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::Cause,
+                message_type: Some(MsgType::AssociationSetupResponse),
+                parent_ie: None,
+            })
+        ));
+        assert!(matches!(
+            AssociationSetupResponseBuilder::new(66666)
+                .node_id_ie(node_id_ie)
+                .marshal(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::Cause,
+                message_type: Some(MsgType::AssociationSetupResponse),
+                parent_ie: None,
+            })
+        ));
     }
 
     #[test]
-    fn test_association_setup_response_builder_try_build_missing_node_id() {
+    fn test_association_setup_response_builder_missing_node_id() {
         let cause = Cause::new(CauseValue::RequestAccepted);
         let cause_ie = Ie::new(IeType::Cause, cause.marshal().to_vec());
 
-        let result = AssociationSetupResponseBuilder::new(77777)
-            .cause_ie(cause_ie)
-            .try_build();
-
-        assert!(result.is_err());
-        assert_eq!(
-            result.unwrap_err(),
-            "Node ID IE is required for AssociationSetupResponse"
-        );
-    }
-
-    #[test]
-    #[should_panic(expected = "Cause IE is required for AssociationSetupResponse")]
-    fn test_association_setup_response_builder_build_panic_missing_cause() {
-        let node_id = NodeId::new_ipv4(Ipv4Addr::new(203, 0, 113, 2));
-        let node_id_ie = Ie::new(IeType::NodeId, node_id.marshal());
-
-        AssociationSetupResponseBuilder::new(88888)
-            .node_id_ie(node_id_ie)
-            .build();
-    }
-
-    #[test]
-    #[should_panic(expected = "Node ID IE is required for AssociationSetupResponse")]
-    fn test_association_setup_response_builder_build_panic_missing_node_id() {
-        let cause = Cause::new(CauseValue::MandatoryIeMissing);
-        let cause_ie = Ie::new(IeType::Cause, cause.marshal().to_vec());
-
-        AssociationSetupResponseBuilder::new(99999)
-            .cause_ie(cause_ie)
-            .build();
+        assert!(matches!(
+            AssociationSetupResponseBuilder::new(77777)
+                .cause_ie(cause_ie.clone())
+                .build(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::NodeId,
+                message_type: Some(MsgType::AssociationSetupResponse),
+                parent_ie: None,
+            })
+        ));
+        assert!(matches!(
+            AssociationSetupResponseBuilder::new(77777)
+                .cause_ie(cause_ie)
+                .marshal(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::NodeId,
+                message_type: Some(MsgType::AssociationSetupResponse),
+                parent_ie: None,
+            })
+        ));
     }
 
     #[test]
@@ -906,7 +868,8 @@ mod tests {
             .cause_ie(cause_ie)
             .node_id_ie(node_id_ie)
             .up_function_features(up_features_ie)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = original.marshal();
         let unmarshaled = AssociationSetupResponse::unmarshal(&marshaled).unwrap();
@@ -919,7 +882,8 @@ mod tests {
         let response = AssociationSetupResponseBuilder::new(1000)
             .cause_accepted()
             .node_id(Ipv4Addr::new(192, 168, 1, 1))
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 1000);
         assert!(!response.cause.payload.is_empty());
@@ -930,7 +894,8 @@ mod tests {
         let response = AssociationSetupResponseBuilder::new(2000)
             .cause_rejected()
             .node_id(Ipv4Addr::new(192, 168, 1, 2))
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 2000);
         assert!(!response.cause.payload.is_empty());
@@ -941,7 +906,8 @@ mod tests {
         let response = AssociationSetupResponseBuilder::new(3000)
             .cause(CauseValue::SystemFailure)
             .node_id(Ipv4Addr::new(192, 168, 1, 3))
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 3000);
         assert!(!response.cause.payload.is_empty());
@@ -952,7 +918,8 @@ mod tests {
         let response = AssociationSetupResponseBuilder::new(4000)
             .cause_accepted()
             .node_id(Ipv4Addr::new(10, 0, 0, 1))
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 4000);
         assert!(!response.node_id.payload.is_empty());
@@ -963,7 +930,8 @@ mod tests {
         let response = AssociationSetupResponseBuilder::new(5000)
             .cause_accepted()
             .node_id(std::net::Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 1))
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 5000);
         assert!(!response.node_id.payload.is_empty());
@@ -974,7 +942,8 @@ mod tests {
         let response = AssociationSetupResponseBuilder::new(6000)
             .cause_accepted()
             .node_id_fqdn("upf.example.com")
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 6000);
         assert!(!response.node_id.payload.is_empty());
@@ -986,7 +955,8 @@ mod tests {
             .cause_accepted()
             .node_id(Ipv4Addr::new(10, 1, 1, 1))
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 7000);
         assert!(response.recovery_time_stamp.is_some());
@@ -997,7 +967,8 @@ mod tests {
         let bytes = AssociationSetupResponseBuilder::new(8000)
             .cause_accepted()
             .node_id(Ipv4Addr::new(172, 16, 0, 1))
-            .marshal();
+            .marshal()
+            .unwrap();
 
         assert!(!bytes.is_empty());
         // Should be able to unmarshal the bytes
@@ -1010,7 +981,8 @@ mod tests {
         let response = AssociationSetupResponseBuilder::new(9000)
             .cause_accepted()
             .node_id(Ipv4Addr::new(10, 2, 2, 2))
-            .build();
+            .build()
+            .unwrap();
 
         let found = response.ies(IeType::Cause).next();
         assert!(found.is_some());
@@ -1022,7 +994,8 @@ mod tests {
         let response = AssociationSetupResponseBuilder::new(10000)
             .cause_accepted()
             .node_id(Ipv4Addr::new(10, 3, 3, 3))
-            .build();
+            .build()
+            .unwrap();
 
         let found = response.ies(IeType::NodeId).next();
         assert!(found.is_some());
@@ -1036,7 +1009,8 @@ mod tests {
             .cause_accepted()
             .node_id(Ipv4Addr::new(10, 4, 4, 4))
             .up_function_features(up_features.clone())
-            .build();
+            .build()
+            .unwrap();
 
         let found = response.ies(IeType::UpFunctionFeatures).next();
         assert!(found.is_some());
@@ -1050,7 +1024,8 @@ mod tests {
             .cause_accepted()
             .node_id(Ipv4Addr::new(10, 5, 5, 5))
             .cp_function_features(cp_features.clone())
-            .build();
+            .build()
+            .unwrap();
 
         let found = response.ies(IeType::CpFunctionFeatures).next();
         assert!(found.is_some());
@@ -1063,7 +1038,8 @@ mod tests {
             .cause_accepted()
             .node_id(Ipv4Addr::new(10, 6, 6, 6))
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let found = response.ies(IeType::RecoveryTimeStamp).next();
         assert!(found.is_some());
@@ -1077,7 +1053,8 @@ mod tests {
             .cause_accepted()
             .node_id(Ipv4Addr::new(10, 7, 7, 7))
             .ie(custom_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         let found = response.ies(IeType::UserPlaneIpResourceInformation).next();
         assert!(found.is_some());
@@ -1089,7 +1066,8 @@ mod tests {
         let response = AssociationSetupResponseBuilder::new(15000)
             .cause_accepted()
             .node_id(Ipv4Addr::new(10, 8, 8, 8))
-            .build();
+            .build()
+            .unwrap();
 
         let found = response.ies(IeType::UpFunctionFeatures).next();
         assert!(found.is_none());
@@ -1100,7 +1078,8 @@ mod tests {
         let mut response = AssociationSetupResponseBuilder::new(16000)
             .cause_accepted()
             .node_id(Ipv4Addr::new(10, 9, 9, 9))
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 16000);
         response.set_sequence(54321.into());
@@ -1114,7 +1093,8 @@ mod tests {
             .cause_accepted()
             .node_id(Ipv4Addr::new(10, 10, 10, 10))
             .recovery_time_stamp(epoch)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = response.marshal();
         let unmarshaled = AssociationSetupResponse::unmarshal(&marshaled).unwrap();
@@ -1129,7 +1109,8 @@ mod tests {
             .cause_accepted()
             .node_id(Ipv4Addr::new(10, 11, 11, 11))
             .recovery_time_stamp(future)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = response.marshal();
         let unmarshaled = AssociationSetupResponse::unmarshal(&marshaled).unwrap();
@@ -1148,7 +1129,8 @@ mod tests {
             .ie(ie1.clone())
             .ie(ie2.clone())
             .ie(ie3.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(response.ies.len(), 3);
         assert_eq!(response.ies[0], ie1);
@@ -1171,7 +1153,8 @@ mod tests {
             .recovery_time_stamp(SystemTime::now())
             .ie(custom_ie1.clone())
             .ie(custom_ie2.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 20000);
         assert_eq!(response.up_function_features, Some(up_features));
@@ -1238,7 +1221,8 @@ mod tests {
             .cp_function_features(cp_features)
             .recovery_time_stamp(SystemTime::now())
             .ie(custom_ie)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = original.marshal();
         let unmarshaled = AssociationSetupResponse::unmarshal(&marshaled).unwrap();
@@ -1261,7 +1245,8 @@ mod tests {
             .node_id(Ipv4Addr::new(10, 0, 0, 1))
             .alternative_smf_ip_address(ie1.clone())
             .alternative_smf_ip_address(ie2.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(original.alternative_smf_ip_addresses.len(), 2);
 
@@ -1279,7 +1264,8 @@ mod tests {
             .cause_accepted()
             .node_id(Ipv4Addr::new(10, 0, 0, 1))
             .smf_set_id(ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(original.smf_set_id, Some(ie));
 
@@ -1297,7 +1283,8 @@ mod tests {
             .cause_accepted()
             .node_id(Ipv4Addr::new(10, 0, 0, 1))
             .pfcpas_rsp_flags(ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(original.pfcpas_rsp_flags, Some(ie));
 
@@ -1323,7 +1310,8 @@ mod tests {
             .node_id(Ipv4Addr::new(10, 0, 0, 1))
             .gtpu_path_qos_control_information(ie1.clone())
             .gtpu_path_qos_control_information(ie2.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(original.gtpu_path_qos_control_information.len(), 2);
 
@@ -1345,7 +1333,8 @@ mod tests {
             .cause_accepted()
             .node_id(Ipv4Addr::new(10, 0, 0, 1))
             .nf_instance_id(ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(original.nf_instance_id, Some(ie));
 
@@ -1369,7 +1358,8 @@ mod tests {
             .smf_set_id(smf_set.clone())
             .pfcpas_rsp_flags(rsp_flags.clone())
             .nf_instance_id(nf_id.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(
             response.ies(IeType::AlternativeSmfIpAddress).next(),
@@ -1399,7 +1389,8 @@ mod tests {
             let response = AssociationSetupResponseBuilder::new((22000 + idx) as u32)
                 .cause(*cause_value)
                 .node_id(Ipv4Addr::new(10, 14, 14, idx as u8))
-                .build();
+                .build()
+                .unwrap();
 
             let marshaled = response.marshal();
             let unmarshaled = AssociationSetupResponse::unmarshal(&marshaled).unwrap();
@@ -1412,7 +1403,8 @@ mod tests {
         let response = AssociationSetupResponseBuilder::new(29000)
             .cause_rejected()
             .node_id(Ipv4Addr::new(10, 15, 15, 15))
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = response.marshal();
         let unmarshaled = AssociationSetupResponse::unmarshal(&marshaled).unwrap();
@@ -1430,7 +1422,8 @@ mod tests {
             .up_function_features(up_features.clone())
             .cp_function_features(cp_features.clone())
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 30000);
         assert!(response.up_function_features.is_some());
@@ -1457,7 +1450,8 @@ mod tests {
             .node_id(Ipv4Addr::new(10, 0, 0, 1))
             .clock_drift_report(ie1.clone())
             .clock_drift_report(ie2.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(response.clock_drift_report.len(), 2);
 

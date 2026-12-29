@@ -68,6 +68,7 @@ use rs_pfcp::ie::{
     duration_measurement::DurationMeasurement,
     f_teid::{Fteid, FteidBuilder},
     fseid::Fseid,
+    node_id::NodeId,
     ur_seqn::UrSeqn,
     urr_id::UrrId,
     usage_report::UsageReportBuilder,
@@ -91,7 +92,11 @@ use rs_pfcp::message::{
 };
 use std::error::Error;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
-use std::{collections::HashMap, thread, time::Duration};
+use std::{
+    collections::HashMap,
+    thread,
+    time::{Duration, SystemTime},
+};
 
 #[derive(Parser, Debug)]
 #[command(author, version, about, long_about = None)]
@@ -208,7 +213,9 @@ fn handle_heartbeat_request(
     msg: &dyn Message,
 ) -> Result<(), Box<dyn Error>> {
     println!("  Processing Heartbeat Request (bidirectional keepalive)");
-    let response = HeartbeatResponseBuilder::new(msg.sequence()).marshal();
+    let response = HeartbeatResponseBuilder::new(msg.sequence())
+        .recovery_time_stamp(SystemTime::now())
+        .marshal()?;
     ctx.socket.send_to(&response, ctx.src)?;
     Ok(())
 }
@@ -221,7 +228,7 @@ fn handle_pfd_management_request(
     println!("  Processing PFD Management Request");
     let response = PfdManagementResponseBuilder::new(msg.sequence())
         .cause(CauseValue::RequestAccepted)
-        .marshal();
+        .marshal()?;
     ctx.socket.send_to(&response, ctx.src)?;
     Ok(())
 }
@@ -235,7 +242,7 @@ fn handle_association_setup_request(
     let response_bytes = AssociationSetupResponseBuilder::new(msg.sequence())
         .cause_accepted()
         .node_id(Ipv4Addr::new(127, 0, 0, 1))
-        .marshal();
+        .marshal()?;
     ctx.socket.send_to(&response_bytes, ctx.src)?;
     Ok(())
 }
@@ -246,9 +253,11 @@ fn handle_association_update_request(
     msg: &dyn Message,
 ) -> Result<(), Box<dyn Error>> {
     println!("  Processing Association Update Request");
+    let node_id = NodeId::new_ipv4(Ipv4Addr::new(127, 0, 0, 1)).to_ie();
     let response = AssociationUpdateResponseBuilder::new(msg.sequence())
+        .node_id(node_id)
         .cause(CauseValue::RequestAccepted)
-        .marshal();
+        .marshal()?;
     ctx.socket.send_to(&response, ctx.src)?;
     Ok(())
 }
@@ -259,9 +268,11 @@ fn handle_association_release_request(
     msg: &dyn Message,
 ) -> Result<(), Box<dyn Error>> {
     println!("  Processing Association Release Request");
+    let node_id = NodeId::new_ipv4(Ipv4Addr::new(127, 0, 0, 1)).to_ie();
     let response = AssociationReleaseResponseBuilder::new(msg.sequence())
+        .node_id(node_id)
         .cause(CauseValue::RequestAccepted)
-        .marshal();
+        .marshal()?;
     ctx.socket.send_to(&response, ctx.src)?;
     Ok(())
 }
@@ -272,9 +283,11 @@ fn handle_node_report_request(
     msg: &dyn Message,
 ) -> Result<(), Box<dyn Error>> {
     println!("  Processing Node Report Request");
+    let node_id = NodeId::new_ipv4(Ipv4Addr::new(127, 0, 0, 1)).to_ie();
     let response = NodeReportResponseBuilder::new(msg.sequence())
+        .node_id(node_id)
         .cause(CauseValue::RequestAccepted)
-        .marshal();
+        .marshal()?;
     ctx.socket.send_to(&response, ctx.src)?;
     Ok(())
 }
@@ -285,9 +298,11 @@ fn handle_session_set_deletion_request(
     msg: &dyn Message,
 ) -> Result<(), Box<dyn Error>> {
     println!("  Processing Session Set Deletion Request");
+    let node_id = NodeId::new_ipv4(Ipv4Addr::new(127, 0, 0, 1)).to_ie();
     let response = SessionSetDeletionResponseBuilder::new(msg.sequence())
+        .node_id(node_id)
         .cause(CauseValue::RequestAccepted)
-        .marshal();
+        .marshal()?;
     ctx.socket.send_to(&response, ctx.src)?;
     Ok(())
 }
@@ -298,7 +313,9 @@ fn handle_session_set_modification_request(
     msg: &dyn Message,
 ) -> Result<(), Box<dyn Error>> {
     println!("  Processing Session Set Modification Request");
+    let node_id = NodeId::new_ipv4(Ipv4Addr::new(127, 0, 0, 1)).to_ie();
     let response = SessionSetModificationResponseBuilder::new(msg.sequence())
+        .node_id(node_id)
         .cause(CauseValue::RequestAccepted)
         .marshal()?;
     ctx.socket.send_to(&response, ctx.src)?;
@@ -479,7 +496,7 @@ fn handle_session_modification_request(
         eprintln!("ERROR: Unknown session 0x{seid:016x} - sending rejection");
         let rejection = SessionModificationResponseBuilder::new(seid, msg.sequence())
             .cause(CauseValue::SessionContextNotFound)
-            .marshal();
+            .marshal()?;
         ctx.socket.send_to(&rejection, ctx.src)?;
         return Ok(());
     }
@@ -524,7 +541,7 @@ fn handle_session_modification_request(
 
     let res = SessionModificationResponseBuilder::accepted(seid, msg.sequence())
         .created_pdrs(created_pdrs)
-        .marshal();
+        .marshal()?;
     ctx.socket.send_to(&res, ctx.src)?;
     Ok(())
 }
@@ -546,7 +563,7 @@ fn handle_session_deletion_request(
         ctx.sessions.remove(&seid);
     }
 
-    let res = SessionDeletionResponseBuilder::accepted(seid, msg.sequence()).marshal();
+    let res = SessionDeletionResponseBuilder::accepted(seid, msg.sequence()).marshal()?;
     ctx.socket.send_to(&res, ctx.src)?;
     Ok(())
 }

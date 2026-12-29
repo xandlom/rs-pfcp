@@ -120,7 +120,8 @@ fn heartbeat_request() {
 
     let msg = HeartbeatRequestBuilder::new(1u32)
         .recovery_time_stamp(SystemTime::now())
-        .build();
+        .build()
+        .unwrap();
     echo_and_verify(&msg);
 }
 
@@ -132,7 +133,8 @@ fn heartbeat_response() {
 
     let msg = HeartbeatResponseBuilder::new(1u32)
         .recovery_time_stamp(SystemTime::now())
-        .build();
+        .build()
+        .unwrap();
     echo_and_verify(&msg);
 }
 
@@ -153,7 +155,8 @@ fn pfd_management_response() {
 
     let msg = PfdManagementResponseBuilder::new(1u32)
         .cause_accepted()
-        .build();
+        .build()
+        .unwrap();
     echo_and_verify(&msg);
 }
 
@@ -167,7 +170,8 @@ fn association_setup_request() {
     let msg = AssociationSetupRequestBuilder::new(1u32)
         .node_id(Ipv4Addr::new(192, 168, 1, 1))
         .recovery_time_stamp(SystemTime::now())
-        .build();
+        .build()
+        .unwrap();
     echo_and_verify(&msg);
 }
 
@@ -180,7 +184,8 @@ fn association_setup_response() {
     let msg = AssociationSetupResponseBuilder::new(1u32)
         .cause_accepted()
         .node_id(Ipv4Addr::new(192, 168, 1, 1))
-        .build();
+        .build()
+        .unwrap();
     echo_and_verify(&msg);
 }
 
@@ -194,7 +199,8 @@ fn association_update_request() {
     let node_id_ie = NodeId::new_ipv4(Ipv4Addr::new(192, 168, 1, 1)).to_ie();
     let msg = AssociationUpdateRequestBuilder::new(1u32)
         .node_id(node_id_ie)
-        .build();
+        .build()
+        .unwrap();
     echo_and_verify(&msg);
 }
 
@@ -209,7 +215,8 @@ fn association_update_response() {
     let msg = AssociationUpdateResponseBuilder::new(1u32)
         .node_id(node_id_ie)
         .cause_accepted()
-        .build();
+        .build()
+        .unwrap();
     echo_and_verify(&msg);
 }
 
@@ -223,7 +230,8 @@ fn association_release_request() {
     let node_id_ie = NodeId::new_ipv4(Ipv4Addr::new(192, 168, 1, 1)).to_ie();
     let msg = AssociationReleaseRequestBuilder::new(1u32)
         .node_id(node_id_ie)
-        .build();
+        .build()
+        .unwrap();
     echo_and_verify(&msg);
 }
 
@@ -238,7 +246,8 @@ fn association_release_response() {
     let msg = AssociationReleaseResponseBuilder::new(1u32)
         .cause_accepted()
         .node_id(node_id_ie)
-        .build();
+        .build()
+        .unwrap();
     echo_and_verify(&msg);
 }
 
@@ -279,7 +288,8 @@ fn node_report_response() {
     let msg = NodeReportResponseBuilder::new(1u32)
         .node_id(node_id_ie)
         .cause_accepted()
-        .build();
+        .build()
+        .unwrap();
     echo_and_verify(&msg);
 }
 
@@ -293,7 +303,8 @@ fn session_set_deletion_request() {
     let node_id_ie = NodeId::new_ipv4(Ipv4Addr::new(192, 168, 1, 1)).to_ie();
     let msg = SessionSetDeletionRequestBuilder::new(1u32)
         .node_id(node_id_ie)
-        .build();
+        .build()
+        .unwrap();
     echo_and_verify(&msg);
 }
 
@@ -308,7 +319,8 @@ fn session_set_deletion_response() {
     let msg = SessionSetDeletionResponseBuilder::new(1u32)
         .node_id(node_id_ie)
         .cause_accepted()
-        .build();
+        .build()
+        .unwrap();
     echo_and_verify(&msg);
 }
 
@@ -390,7 +402,9 @@ fn session_modification_request() {
 fn session_modification_response() {
     use rs_pfcp::message::session_modification_response::SessionModificationResponseBuilder;
 
-    let msg = SessionModificationResponseBuilder::accepted(0x1122334455667788u64, 1u32).build();
+    let msg = SessionModificationResponseBuilder::accepted(0x1122334455667788u64, 1u32)
+        .build()
+        .unwrap();
     echo_and_verify(&msg);
 }
 
@@ -409,7 +423,9 @@ fn session_deletion_request() {
 fn session_deletion_response() {
     use rs_pfcp::message::session_deletion_response::SessionDeletionResponseBuilder;
 
-    let msg = SessionDeletionResponseBuilder::accepted(0x1122334455667788u64, 1u32).build();
+    let msg = SessionDeletionResponseBuilder::accepted(0x1122334455667788u64, 1u32)
+        .build()
+        .unwrap();
     echo_and_verify(&msg);
 }
 

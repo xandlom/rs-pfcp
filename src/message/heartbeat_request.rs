@@ -48,9 +48,10 @@ impl HeartbeatRequest {
     ///
     /// let request = HeartbeatRequestBuilder::new(1)
     ///     .recovery_time_stamp(SystemTime::now())
-    ///     .build();
+    ///     .build()?;
     ///
-    /// let ts = request.recovery_time_stamp().unwrap();
+    /// let ts = request.recovery_time_stamp()?;
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
     pub fn recovery_time_stamp(
         &self,
@@ -72,9 +73,10 @@ impl HeartbeatRequest {
     /// let request = HeartbeatRequestBuilder::new(1)
     ///     .recovery_time_stamp(SystemTime::now())
     ///     .source_ip_address(Ipv4Addr::new(192, 168, 1, 1))
-    ///     .build();
+    ///     .build()?;
     ///
-    /// let source_ip = request.source_ip_address().unwrap().unwrap();
+    /// let source_ip = request.source_ip_address().unwrap()?;
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
     pub fn source_ip_address(
         &self,
@@ -240,7 +242,8 @@ impl HeartbeatRequestBuilder {
     ///
     /// let request = HeartbeatRequestBuilder::new(1)
     ///     .recovery_time_stamp(SystemTime::now())
-    ///     .build();
+    ///     .build()?;
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
     ///
     /// [`recovery_time_stamp_ie`]: #method.recovery_time_stamp_ie
@@ -277,7 +280,8 @@ impl HeartbeatRequestBuilder {
     /// let request = HeartbeatRequestBuilder::new(1)
     ///     .recovery_time_stamp(SystemTime::now())
     ///     .source_ip_address(Ipv4Addr::new(192, 168, 1, 1))
-    ///     .build();
+    ///     .build()?;
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
     ///
     /// [`source_ip_address_ie`]: #method.source_ip_address_ie
@@ -320,25 +324,33 @@ impl HeartbeatRequestBuilder {
 
     /// Builds the HeartbeatRequest message.
     ///
-    /// # Panics
+    /// # Errors
     ///
-    /// Panics if the mandatory recovery_time_stamp is not set.
+    /// Returns [`PfcpError::MissingMandatoryIe`] if `recovery_time_stamp` is not set.
     /// Per 3GPP TS 29.244 Table 7.4.2.1-1, Recovery Time Stamp is mandatory.
-    pub fn build(self) -> HeartbeatRequest {
-        let recovery_time_stamp = self.recovery_time_stamp.expect(
-            "HeartbeatRequest requires recovery_time_stamp (mandatory per 3GPP TS 29.244 Table 7.4.2.1-1)"
-        );
-        HeartbeatRequest::new(
+    pub fn build(self) -> Result<HeartbeatRequest, PfcpError> {
+        let recovery_time_stamp =
+            self.recovery_time_stamp
+                .ok_or(PfcpError::MissingMandatoryIe {
+                    ie_type: IeType::RecoveryTimeStamp,
+                    message_type: Some(MsgType::HeartbeatRequest),
+                    parent_ie: None,
+                })?;
+        Ok(HeartbeatRequest::new(
             self.sequence,
             recovery_time_stamp,
             self.source_ip_address,
             self.ies,
-        )
+        ))
     }
 
     /// Builds the HeartbeatRequest message and marshals it to bytes in one step.
     ///
-    /// This is a convenience method equivalent to calling `.build().marshal()`.
+    /// This is a convenience method equivalent to calling `self.build()?.marshal()`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`PfcpError::MissingMandatoryIe`] if `recovery_time_stamp` is not set.
     ///
     /// # Examples
     ///
@@ -348,10 +360,11 @@ impl HeartbeatRequestBuilder {
     ///
     /// let bytes = HeartbeatRequestBuilder::new(1)
     ///     .recovery_time_stamp(SystemTime::now())
-    ///     .marshal();
+    ///     .marshal()?;
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
-    pub fn marshal(self) -> Vec<u8> {
-        self.build().marshal()
+    pub fn marshal(self) -> Result<Vec<u8>, PfcpError> {
+        Ok(self.build()?.marshal())
     }
 }
 
@@ -366,7 +379,8 @@ mod tests {
     fn test_heartbeat_request_builder_minimal() {
         let request = HeartbeatRequestBuilder::new(12345)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*request.sequence(), 12345);
         assert_eq!(request.msg_type(), MsgType::HeartbeatRequest);
@@ -386,7 +400,8 @@ mod tests {
 
         let request = HeartbeatRequestBuilder::new(12345)
             .recovery_time_stamp_ie(recovery_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*request.sequence(), 12345);
         assert_eq!(request.recovery_time_stamp_ie(), &recovery_ie);
@@ -401,7 +416,8 @@ mod tests {
         let request = HeartbeatRequestBuilder::new(12345)
             .recovery_time_stamp(SystemTime::now())
             .source_ip_address_ie(ip_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*request.sequence(), 12345);
         assert_eq!(
@@ -426,7 +442,8 @@ mod tests {
             .recovery_time_stamp_ie(recovery_ie.clone())
             .source_ip_address_ie(ip_ie.clone())
             .ie(additional_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*request.sequence(), 12345);
         assert_eq!(request.recovery_time_stamp, recovery_ie);
@@ -445,7 +462,8 @@ mod tests {
             .recovery_time_stamp(SystemTime::now())
             .ie(ie1.clone())
             .ies(vec![ie2.clone(), ie3.clone()])
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(request.additional_ies().len(), 3);
         assert_eq!(request.additional_ies()[0], ie1);
@@ -461,7 +479,8 @@ mod tests {
 
         let original = HeartbeatRequestBuilder::new(12345)
             .recovery_time_stamp_ie(recovery_ie)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = original.marshal();
         let unmarshaled = HeartbeatRequest::unmarshal(&marshaled).unwrap();
@@ -476,7 +495,8 @@ mod tests {
 
         let request = HeartbeatRequestBuilder::new(12345)
             .recovery_time_stamp(timestamp)
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*request.sequence(), 12345);
         assert_eq!(
@@ -505,7 +525,8 @@ mod tests {
         let request = HeartbeatRequestBuilder::new(12345)
             .recovery_time_stamp(SystemTime::now())
             .source_ip_address(ipv4)
-            .build();
+            .build()
+            .unwrap();
 
         assert!(request.source_ip_address_ie().is_some());
         let ie = request.source_ip_address_ie().unwrap();
@@ -524,7 +545,8 @@ mod tests {
         let request = HeartbeatRequestBuilder::new(12345)
             .recovery_time_stamp(SystemTime::now())
             .source_ip_address(ipv6)
-            .build();
+            .build()
+            .unwrap();
 
         assert!(request.source_ip_address_ie().is_some());
         let ie = request.source_ip_address_ie().unwrap();
@@ -548,6 +570,7 @@ mod tests {
             .recovery_time_stamp(SystemTime::now())
             .source_ip_address(Ipv4Addr::new(192, 168, 1, 1))
             .build()
+            .unwrap()
             .marshal();
 
         // Should be able to unmarshal
@@ -565,7 +588,8 @@ mod tests {
         // Test the .marshal() convenience method
         let bytes = HeartbeatRequestBuilder::new(12345)
             .recovery_time_stamp(SystemTime::now())
-            .marshal();
+            .marshal()
+            .unwrap();
 
         // Should produce valid bytes
         let request = HeartbeatRequest::unmarshal(&bytes).unwrap();
@@ -581,7 +605,8 @@ mod tests {
         // The ultimate ergonomic test - everything in one line
         let bytes = HeartbeatRequestBuilder::new(1)
             .recovery_time_stamp(SystemTime::now())
-            .marshal();
+            .marshal()
+            .unwrap();
 
         assert!(!bytes.is_empty());
         assert!(HeartbeatRequest::unmarshal(&bytes).is_ok());
@@ -591,7 +616,8 @@ mod tests {
     fn test_ies_recovery_timestamp() {
         let request = HeartbeatRequestBuilder::new(1000)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let found = request.ies(IeType::RecoveryTimeStamp).next();
         assert!(found.is_some());
@@ -603,7 +629,8 @@ mod tests {
         let request = HeartbeatRequestBuilder::new(2000)
             .recovery_time_stamp(SystemTime::now())
             .source_ip_address(Ipv4Addr::new(10, 0, 0, 1))
-            .build();
+            .build()
+            .unwrap();
 
         let found = request.ies(IeType::SourceIpAddress).next();
         assert!(found.is_some());
@@ -616,7 +643,8 @@ mod tests {
         let request = HeartbeatRequestBuilder::new(3000)
             .recovery_time_stamp(SystemTime::now())
             .ie(custom_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         let found = request.ies(IeType::UserPlaneIpResourceInformation).next();
         assert!(found.is_some());
@@ -627,7 +655,8 @@ mod tests {
     fn test_ies_not_found() {
         let request = HeartbeatRequestBuilder::new(4000)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         // Recovery timestamp will be found, so test for a different IE
         let found = request.ies(IeType::SourceIpAddress).next();
@@ -638,7 +667,8 @@ mod tests {
     fn test_set_sequence() {
         let mut request = HeartbeatRequestBuilder::new(5000)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*request.sequence(), 5000);
         request.set_sequence(9999.into());
@@ -650,7 +680,8 @@ mod tests {
         // Heartbeat messages never have SEID
         let request = HeartbeatRequestBuilder::new(6000)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         assert!(request.seid().is_none());
     }
 
@@ -659,7 +690,8 @@ mod tests {
         let epoch = SystemTime::UNIX_EPOCH;
         let request = HeartbeatRequestBuilder::new(7000)
             .recovery_time_stamp(epoch)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = request.marshal();
         let unmarshaled = HeartbeatRequest::unmarshal(&marshaled).unwrap();
@@ -676,7 +708,8 @@ mod tests {
         let future = SystemTime::now() + Duration::from_secs(3600 * 24 * 365); // 1 year from now
         let request = HeartbeatRequestBuilder::new(8000)
             .recovery_time_stamp(future)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = request.marshal();
         let unmarshaled = HeartbeatRequest::unmarshal(&marshaled).unwrap();
@@ -689,7 +722,8 @@ mod tests {
         let request = HeartbeatRequestBuilder::new(9000)
             .recovery_time_stamp(SystemTime::now())
             .source_ip_address(ipv4)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = request.marshal();
         let unmarshaled = HeartbeatRequest::unmarshal(&marshaled).unwrap();
@@ -708,7 +742,8 @@ mod tests {
         let request = HeartbeatRequestBuilder::new(10000)
             .recovery_time_stamp(SystemTime::now())
             .source_ip_address(ipv6)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = request.marshal();
         let unmarshaled = HeartbeatRequest::unmarshal(&marshaled).unwrap();
@@ -728,7 +763,8 @@ mod tests {
             .source_ip_address(Ipv4Addr::new(10, 1, 1, 1))
             .ie(Ie::new(IeType::UserPlaneIpResourceInformation, vec![0x01]))
             .ie(Ie::new(IeType::UserPlaneIpResourceInformation, vec![0x02]))
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*request.sequence(), 11000);
         assert_eq!(
@@ -755,7 +791,8 @@ mod tests {
         // Minimal message with only mandatory recovery_time_stamp
         let request = HeartbeatRequestBuilder::new(12000)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let marshaled = request.marshal();
         let unmarshaled = HeartbeatRequest::unmarshal(&marshaled).unwrap();
 
@@ -773,7 +810,8 @@ mod tests {
         // Minimal message (with mandatory recovery_time_stamp)
         let minimal = HeartbeatRequestBuilder::new(13000)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let minimal_bytes = minimal.marshal();
         // Header overhead + recovery timestamp IE
         assert!(minimal.header.length > 4);
@@ -782,7 +820,8 @@ mod tests {
         let with_ts = HeartbeatRequestBuilder::new(14000)
             .recovery_time_stamp(SystemTime::now())
             .source_ip_address(Ipv4Addr::new(192, 168, 1, 1))
-            .build();
+            .build()
+            .unwrap();
         let with_ts_bytes = with_ts.marshal();
         assert!(with_ts.header.length > minimal.header.length);
 
@@ -801,7 +840,8 @@ mod tests {
                 Ie::new(IeType::UserPlaneIpResourceInformation, vec![0xBB]),
                 Ie::new(IeType::UserPlaneIpResourceInformation, vec![0xCC]),
             ])
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*request.sequence(), 15000);
         assert_eq!(
@@ -818,7 +858,8 @@ mod tests {
         let original = HeartbeatRequestBuilder::new(16000)
             .recovery_time_stamp(SystemTime::now())
             .source_ip_address(Ipv6Addr::new(0xfe80, 0, 0, 0, 0, 0, 0, 1))
-            .build();
+            .build()
+            .unwrap();
 
         let bytes1 = original.marshal();
         let unmarshaled1 = HeartbeatRequest::unmarshal(&bytes1).unwrap();
@@ -854,9 +895,22 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "HeartbeatRequest requires recovery_time_stamp")]
-    fn test_builder_without_mandatory_field_panics() {
-        // Builder should panic if recovery_time_stamp is not set
-        HeartbeatRequestBuilder::new(18000).build();
+    fn test_builder_without_mandatory_field_returns_error() {
+        assert!(matches!(
+            HeartbeatRequestBuilder::new(18000).build(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::RecoveryTimeStamp,
+                message_type: Some(MsgType::HeartbeatRequest),
+                parent_ie: None,
+            })
+        ));
+        assert!(matches!(
+            HeartbeatRequestBuilder::new(18000).marshal(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::RecoveryTimeStamp,
+                message_type: Some(MsgType::HeartbeatRequest),
+                parent_ie: None,
+            })
+        ));
     }
 }

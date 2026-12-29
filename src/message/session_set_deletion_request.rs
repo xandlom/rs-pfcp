@@ -104,27 +104,14 @@ impl SessionSetDeletionRequestBuilder {
     }
 
     /// Builds the Session Set Deletion Request message.
-    /// Panics if required fields are missing.
-    pub fn build(self) -> SessionSetDeletionRequest {
-        let node_id = self.node_id.expect("Node ID is required");
-        SessionSetDeletionRequest::new(
-            self.sequence,
-            node_id,
-            self.fseid_set,
-            self.fq_csids,
-            self.ies,
-        )
-    }
-
-    /// Tries to build the Session Set Deletion Request message.
-    /// Returns an error if required fields are missing.
-    pub fn try_build(self) -> Result<SessionSetDeletionRequest, PfcpError> {
-        let node_id = self.node_id.ok_or_else(|| {
-            PfcpError::validation_error(
-                "SessionSetDeletionRequestBuilder",
-                "node_id",
-                "Node ID is required",
-            )
+    ///
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if the required `node_id` IE is not set.
+    pub fn build(self) -> Result<SessionSetDeletionRequest, PfcpError> {
+        let node_id = self.node_id.ok_or(PfcpError::MissingMandatoryIe {
+            ie_type: IeType::NodeId,
+            message_type: Some(MsgType::SessionSetDeletionRequest),
+            parent_ie: None,
         })?;
         Ok(SessionSetDeletionRequest::new(
             self.sequence,
@@ -139,8 +126,8 @@ impl SessionSetDeletionRequestBuilder {
     ///
     /// This is a convenience method that combines `build()` and `marshal()`.
     ///
-    /// # Panics
-    /// Panics if the required `node_id` IE is not set.
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if the required `node_id` IE is not set.
     ///
     /// # Example
     /// ```
@@ -151,10 +138,11 @@ impl SessionSetDeletionRequestBuilder {
     /// let node_id = NodeId::new_ipv4(Ipv4Addr::new(127, 0, 0, 1)).to_ie();
     /// let bytes = SessionSetDeletionRequestBuilder::new(1)
     ///     .node_id(node_id)
-    ///     .marshal();
+    ///     .marshal()?;
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
-    pub fn marshal(self) -> Vec<u8> {
-        self.build().marshal()
+    pub fn marshal(self) -> Result<Vec<u8>, PfcpError> {
+        Ok(self.build()?.marshal())
     }
 }
 
@@ -421,7 +409,8 @@ mod tests {
 
         let message = SessionSetDeletionRequestBuilder::new(123)
             .node_id(node_id_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*message.sequence(), 123);
         assert_eq!(message.node_id, node_id_ie);
@@ -448,7 +437,8 @@ mod tests {
         let message = SessionSetDeletionRequestBuilder::new(456)
             .node_id(node_id_ie.clone())
             .fseid_set(fseid_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*message.sequence(), 456);
         assert_eq!(message.node_id, node_id_ie);
@@ -471,7 +461,8 @@ mod tests {
         let message = SessionSetDeletionRequestBuilder::new(789)
             .node_id(node_id_ie.clone())
             .additional_ies(additional_ies.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*message.sequence(), 789);
         assert_eq!(message.node_id, node_id_ie);
@@ -493,7 +484,8 @@ mod tests {
             .node_id(node_id_ie.clone())
             .add_ie(timer_ie.clone())
             .add_ie(load_control_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*message.sequence(), 555);
         assert_eq!(message.ies.len(), 2);
@@ -522,7 +514,8 @@ mod tests {
             .node_id(node_id_ie.clone())
             .fseid_set(fseid_ie.clone())
             .add_ie(timer_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*message.sequence(), 777);
         assert_eq!(message.node_id, node_id_ie);
@@ -532,35 +525,14 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "Node ID is required")]
     fn test_session_set_deletion_request_builder_missing_node_id() {
-        SessionSetDeletionRequestBuilder::new(123).build();
-    }
-
-    #[test]
-    fn test_session_set_deletion_request_builder_try_build_success() {
-        let node_id_ie = Ie::new(
-            IeType::NodeId,
-            NodeId::IPv4(Ipv4Addr::new(10, 0, 0, 1)).marshal().to_vec(),
-        );
-
-        let result = SessionSetDeletionRequestBuilder::new(999)
-            .node_id(node_id_ie.clone())
-            .try_build();
-
-        assert!(result.is_ok());
-        let message = result.unwrap();
-        assert_eq!(*message.sequence(), 999);
-        assert_eq!(message.node_id, node_id_ie);
-    }
-
-    #[test]
-    fn test_session_set_deletion_request_builder_try_build_missing_node_id() {
-        let result = SessionSetDeletionRequestBuilder::new(123).try_build();
-        assert!(result.is_err());
         assert!(matches!(
-            result.unwrap_err(),
-            PfcpError::ValidationError { .. }
+            SessionSetDeletionRequestBuilder::new(123).build(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::NodeId,
+                message_type: Some(MsgType::SessionSetDeletionRequest),
+                parent_ie: None,
+            })
         ));
     }
 
@@ -575,7 +547,8 @@ mod tests {
 
         let original = SessionSetDeletionRequestBuilder::new(888)
             .node_id(node_id_ie)
-            .build();
+            .build()
+            .unwrap();
         let marshaled = original.marshal();
         let unmarshaled = SessionSetDeletionRequest::unmarshal(&marshaled).unwrap();
 
@@ -593,18 +566,26 @@ mod tests {
 
         let built = SessionSetDeletionRequestBuilder::new(888)
             .node_id(node_id_ie.clone())
-            .build();
+            .build()
+            .unwrap();
         let bytes = SessionSetDeletionRequestBuilder::new(888)
             .node_id(node_id_ie)
-            .marshal();
+            .marshal()
+            .unwrap();
 
         assert_eq!(bytes, built.marshal());
         assert_eq!(SessionSetDeletionRequest::unmarshal(&bytes).unwrap(), built);
     }
 
     #[test]
-    #[should_panic(expected = "Node ID is required")]
     fn test_session_set_deletion_request_builder_marshal_missing_node_id() {
-        SessionSetDeletionRequestBuilder::new(123).marshal();
+        assert!(matches!(
+            SessionSetDeletionRequestBuilder::new(123).marshal(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::NodeId,
+                message_type: Some(MsgType::SessionSetDeletionRequest),
+                parent_ie: None,
+            })
+        ));
     }
 }
