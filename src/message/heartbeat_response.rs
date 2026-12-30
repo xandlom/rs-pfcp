@@ -43,9 +43,10 @@ impl HeartbeatResponse {
     ///
     /// let response = HeartbeatResponseBuilder::new(1)
     ///     .recovery_time_stamp(SystemTime::now())
-    ///     .build();
+    ///     .build()?;
     ///
-    /// let ts = response.recovery_time_stamp().unwrap();
+    /// let ts = response.recovery_time_stamp()?;
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
     pub fn recovery_time_stamp(
         &self,
@@ -191,7 +192,8 @@ impl HeartbeatResponseBuilder {
     ///
     /// let response = HeartbeatResponseBuilder::new(1)
     ///     .recovery_time_stamp(SystemTime::now())
-    ///     .build();
+    ///     .build()?;
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
     ///
     /// [`recovery_time_stamp_ie`]: #method.recovery_time_stamp_ie
@@ -227,20 +229,32 @@ impl HeartbeatResponseBuilder {
 
     /// Builds the HeartbeatResponse message.
     ///
-    /// # Panics
+    /// # Errors
     ///
-    /// Panics if the mandatory recovery_time_stamp is not set.
+    /// Returns [`PfcpError::MissingMandatoryIe`] if `recovery_time_stamp` is not set.
     /// Per 3GPP TS 29.244 Table 7.4.2.2-1, Recovery Time Stamp is mandatory.
-    pub fn build(self) -> HeartbeatResponse {
-        let recovery_time_stamp = self.recovery_time_stamp.expect(
-            "HeartbeatResponse requires recovery_time_stamp (mandatory per 3GPP TS 29.244 Table 7.4.2.2-1)"
-        );
-        HeartbeatResponse::new(self.sequence, recovery_time_stamp, self.ies)
+    pub fn build(self) -> Result<HeartbeatResponse, PfcpError> {
+        let recovery_time_stamp =
+            self.recovery_time_stamp
+                .ok_or(PfcpError::MissingMandatoryIe {
+                    ie_type: IeType::RecoveryTimeStamp,
+                    message_type: Some(MsgType::HeartbeatResponse),
+                    parent_ie: None,
+                })?;
+        Ok(HeartbeatResponse::new(
+            self.sequence,
+            recovery_time_stamp,
+            self.ies,
+        ))
     }
 
     /// Builds the HeartbeatResponse message and marshals it to bytes in one step.
     ///
-    /// This is a convenience method equivalent to calling `.build().marshal()`.
+    /// This is a convenience method equivalent to calling `self.build()?.marshal()`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`PfcpError::MissingMandatoryIe`] if `recovery_time_stamp` is not set.
     ///
     /// # Examples
     ///
@@ -250,10 +264,11 @@ impl HeartbeatResponseBuilder {
     ///
     /// let bytes = HeartbeatResponseBuilder::new(1)
     ///     .recovery_time_stamp(SystemTime::now())
-    ///     .marshal();
+    ///     .marshal()?;
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
-    pub fn marshal(self) -> Vec<u8> {
-        self.build().marshal()
+    pub fn marshal(self) -> Result<Vec<u8>, PfcpError> {
+        Ok(self.build()?.marshal())
     }
 }
 
@@ -267,7 +282,8 @@ mod tests {
     fn test_heartbeat_response_builder_minimal() {
         let response = HeartbeatResponseBuilder::new(12345)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 12345);
         assert_eq!(response.msg_type(), MsgType::HeartbeatResponse);
@@ -286,7 +302,8 @@ mod tests {
 
         let response = HeartbeatResponseBuilder::new(12345)
             .recovery_time_stamp_ie(recovery_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 12345);
         assert_eq!(response.recovery_time_stamp_ie(), &recovery_ie);
@@ -302,7 +319,8 @@ mod tests {
             .recovery_time_stamp(SystemTime::now())
             .ie(ie1.clone())
             .ies(vec![ie2.clone(), ie3.clone()])
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(response.additional_ies().len(), 3);
         assert_eq!(response.ies[0], ie1);
@@ -321,7 +339,8 @@ mod tests {
         let response = HeartbeatResponseBuilder::new(12345)
             .recovery_time_stamp_ie(recovery_ie.clone())
             .ie(additional_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 12345);
         assert_eq!(response.recovery_time_stamp_ie(), &recovery_ie);
@@ -337,7 +356,8 @@ mod tests {
 
         let original = HeartbeatResponseBuilder::new(12345)
             .recovery_time_stamp_ie(recovery_ie)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = original.marshal();
         let unmarshaled = HeartbeatResponse::unmarshal(&marshaled).unwrap();
@@ -350,7 +370,8 @@ mod tests {
         let timestamp = SystemTime::now();
         let response = HeartbeatResponseBuilder::new(1000)
             .recovery_time_stamp(timestamp)
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 1000);
         assert_eq!(
@@ -376,7 +397,8 @@ mod tests {
     fn test_builder_marshal_convenience() {
         let bytes = HeartbeatResponseBuilder::new(2000)
             .recovery_time_stamp(SystemTime::now())
-            .marshal();
+            .marshal()
+            .unwrap();
 
         assert!(!bytes.is_empty());
         // Should be able to unmarshal the bytes
@@ -388,7 +410,8 @@ mod tests {
     fn test_ies_recovery_timestamp() {
         let response = HeartbeatResponseBuilder::new(3000)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let found = response.ies(IeType::RecoveryTimeStamp).next();
         assert!(found.is_some());
@@ -401,7 +424,8 @@ mod tests {
         let response = HeartbeatResponseBuilder::new(4000)
             .recovery_time_stamp(SystemTime::now())
             .ie(custom_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         let found = response.ies(IeType::UserPlaneIpResourceInformation).next();
         assert!(found.is_some());
@@ -412,7 +436,8 @@ mod tests {
     fn test_ies_not_found() {
         let response = HeartbeatResponseBuilder::new(5000)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         // Recovery timestamp will be found, so test for a different IE
         let found = response.ies(IeType::SourceIpAddress).next();
@@ -423,7 +448,8 @@ mod tests {
     fn test_set_sequence() {
         let mut response = HeartbeatResponseBuilder::new(6000)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 6000);
         response.set_sequence(9999.into());
@@ -435,7 +461,8 @@ mod tests {
         // Heartbeat messages never have SEID
         let response = HeartbeatResponseBuilder::new(7000)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         assert!(response.seid().is_none());
     }
 
@@ -444,7 +471,8 @@ mod tests {
         let epoch = SystemTime::UNIX_EPOCH;
         let response = HeartbeatResponseBuilder::new(8000)
             .recovery_time_stamp(epoch)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = response.marshal();
         let unmarshaled = HeartbeatResponse::unmarshal(&marshaled).unwrap();
@@ -461,7 +489,8 @@ mod tests {
         let future = SystemTime::now() + Duration::from_secs(3600 * 24 * 365); // 1 year from now
         let response = HeartbeatResponseBuilder::new(9000)
             .recovery_time_stamp(future)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = response.marshal();
         let unmarshaled = HeartbeatResponse::unmarshal(&marshaled).unwrap();
@@ -479,7 +508,8 @@ mod tests {
             .ie(ie1.clone())
             .ie(ie2.clone())
             .ie(ie3.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 10000);
         assert_eq!(
@@ -504,7 +534,8 @@ mod tests {
         // Minimal message with only mandatory recovery_time_stamp
         let response = HeartbeatResponseBuilder::new(11000)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let marshaled = response.marshal();
         let unmarshaled = HeartbeatResponse::unmarshal(&marshaled).unwrap();
 
@@ -521,7 +552,8 @@ mod tests {
         // Minimal message (with mandatory recovery_time_stamp)
         let minimal = HeartbeatResponseBuilder::new(12000)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let minimal_bytes = minimal.marshal();
         // Header overhead + recovery timestamp IE
         assert!(minimal.header.length > 4);
@@ -533,7 +565,8 @@ mod tests {
                 IeType::UserPlaneIpResourceInformation,
                 vec![0x01, 0x02],
             ))
-            .build();
+            .build()
+            .unwrap();
         let with_ie_bytes = with_ie.marshal();
         assert!(with_ie.header.length > minimal.header.length);
 
@@ -551,7 +584,8 @@ mod tests {
                 Ie::new(IeType::UserPlaneIpResourceInformation, vec![0xBB]),
                 Ie::new(IeType::UserPlaneIpResourceInformation, vec![0xCC]),
             ])
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 14000);
         assert_eq!(
@@ -570,7 +604,8 @@ mod tests {
                 IeType::UserPlaneIpResourceInformation,
                 vec![0x12, 0x34],
             ))
-            .build();
+            .build()
+            .unwrap();
 
         let bytes1 = original.marshal();
         let unmarshaled1 = HeartbeatResponse::unmarshal(&bytes1).unwrap();
@@ -590,7 +625,8 @@ mod tests {
     fn test_ergonomic_one_liner() {
         let bytes = HeartbeatResponseBuilder::new(16000)
             .recovery_time_stamp(SystemTime::now())
-            .marshal();
+            .marshal()
+            .unwrap();
 
         assert!(!bytes.is_empty());
         assert!(HeartbeatResponse::unmarshal(&bytes).is_ok());
@@ -611,7 +647,8 @@ mod tests {
             .recovery_time_stamp(SystemTime::now())
             .ie(ie1)
             .ie(ie2)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = original.marshal();
         let unmarshaled = HeartbeatResponse::unmarshal(&marshaled).unwrap();
@@ -645,9 +682,22 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "HeartbeatResponse requires recovery_time_stamp")]
-    fn test_builder_without_mandatory_field_panics() {
-        // Builder should panic if recovery_time_stamp is not set
-        HeartbeatResponseBuilder::new(19000).build();
+    fn test_builder_without_mandatory_field_returns_error() {
+        assert!(matches!(
+            HeartbeatResponseBuilder::new(19000).build(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::RecoveryTimeStamp,
+                message_type: Some(MsgType::HeartbeatResponse),
+                parent_ie: None,
+            })
+        ));
+        assert!(matches!(
+            HeartbeatResponseBuilder::new(19000).marshal(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::RecoveryTimeStamp,
+                message_type: Some(MsgType::HeartbeatResponse),
+                parent_ie: None,
+            })
+        ));
     }
 }

@@ -516,38 +516,14 @@ impl SessionDeletionResponseBuilder {
 
     /// Builds the SessionDeletionResponse message.
     ///
-    /// # Panics
-    /// Panics if the required cause IE is not set.
-    pub fn build(self) -> SessionDeletionResponse {
-        let cause = self
-            .cause
-            .expect("Cause IE is required for SessionDeletionResponse");
-
-        SessionDeletionResponse::new(
-            self.seid,
-            self.sequence,
-            cause,
-            self.offending_ie,
-            self.load_control_information,
-            self.overload_control_information,
-            self.usage_reports,
-            self.additional_usage_reports_information,
-            self.packet_rate_status_reports,
-            self.mbs_session_n4_information,
-            self.pfcpsdrsp_flags,
-            self.tl_container,
-            self.ies,
-        )
-    }
-
-    /// Tries to build the SessionDeletionResponse message.
-    ///
-    /// # Returns
-    /// Returns an error if the required cause IE is not set.
-    pub fn try_build(self) -> Result<SessionDeletionResponse, &'static str> {
-        let cause = self
-            .cause
-            .ok_or("Cause IE is required for SessionDeletionResponse")?;
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if the required `cause` IE is not set.
+    pub fn build(self) -> Result<SessionDeletionResponse, PfcpError> {
+        let cause = self.cause.ok_or(PfcpError::MissingMandatoryIe {
+            ie_type: IeType::Cause,
+            message_type: Some(MsgType::SessionDeletionResponse),
+            parent_ie: None,
+        })?;
 
         Ok(SessionDeletionResponse::new(
             self.seid,
@@ -567,8 +543,11 @@ impl SessionDeletionResponseBuilder {
     }
 
     /// Builds and marshals the SessionDeletionResponse in one step.
-    pub fn marshal(self) -> Vec<u8> {
-        self.build().marshal()
+    ///
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if the required `cause` IE is not set.
+    pub fn marshal(self) -> Result<Vec<u8>, PfcpError> {
+        Ok(self.build()?.marshal())
     }
 }
 
@@ -588,7 +567,8 @@ mod tests {
 
         let response = SessionDeletionResponseBuilder::new(12345, 67890)
             .cause_ie(cause_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 67890);
         assert_eq!(response.seid(), Some(Seid(12345)));
@@ -608,7 +588,8 @@ mod tests {
         let response = SessionDeletionResponseBuilder::new(11111, 22222)
             .cause_ie(cause_ie.clone())
             .offending_ie(offending_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 22222);
         assert_eq!(response.seid(), Some(Seid(11111)));
@@ -630,7 +611,8 @@ mod tests {
             .cause_ie(cause_ie.clone())
             .ie(ie1.clone())
             .ies(vec![ie2.clone(), ie3.clone()])
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 44444);
         assert_eq!(response.seid(), Some(Seid(33333)));
@@ -653,7 +635,8 @@ mod tests {
             .cause_ie(cause_ie.clone())
             .offending_ie(offending_ie.clone())
             .ie(additional_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 66666);
         assert_eq!(response.seid(), Some(Seid(55555)));
@@ -664,36 +647,23 @@ mod tests {
     }
 
     #[test]
-    fn test_session_deletion_response_builder_try_build_success() {
-        let cause = Cause::new(CauseValue::RequestAccepted);
-        let cause_ie = Ie::new(IeType::Cause, cause.marshal().to_vec());
-
-        let result = SessionDeletionResponseBuilder::new(12345, 67890)
-            .cause_ie(cause_ie.clone())
-            .try_build();
-
-        assert!(result.is_ok());
-        let response = result.unwrap();
-        assert_eq!(*response.sequence(), 67890);
-        assert_eq!(response.seid(), Some(Seid(12345)));
-        assert_eq!(response.cause, cause_ie);
-    }
-
-    #[test]
-    fn test_session_deletion_response_builder_try_build_missing_cause() {
-        let result = SessionDeletionResponseBuilder::new(12345, 67890).try_build();
-
-        assert!(result.is_err());
-        assert_eq!(
-            result.unwrap_err(),
-            "Cause IE is required for SessionDeletionResponse"
-        );
-    }
-
-    #[test]
-    #[should_panic(expected = "Cause IE is required for SessionDeletionResponse")]
-    fn test_session_deletion_response_builder_build_panic() {
-        SessionDeletionResponseBuilder::new(12345, 67890).build();
+    fn test_session_deletion_response_builder_missing_cause() {
+        assert!(matches!(
+            SessionDeletionResponseBuilder::new(12345, 67890).build(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::Cause,
+                message_type: Some(MsgType::SessionDeletionResponse),
+                parent_ie: None,
+            })
+        ));
+        assert!(matches!(
+            SessionDeletionResponseBuilder::new(12345, 67890).marshal(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::Cause,
+                message_type: Some(MsgType::SessionDeletionResponse),
+                parent_ie: None,
+            })
+        ));
     }
 
     #[test]
@@ -706,7 +676,8 @@ mod tests {
         let original = SessionDeletionResponseBuilder::new(98765, 54321)
             .cause_ie(cause_ie)
             .offending_ie(offending_ie)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = original.marshal();
         let unmarshaled = SessionDeletionResponse::unmarshal(&marshaled).unwrap();
@@ -737,7 +708,8 @@ mod tests {
         let response = SessionDeletionResponseBuilder::new(12345, 67890)
             .cause_accepted()
             .usage_report(usage_report_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(response.usage_reports.len(), 1);
         assert_eq!(response.usage_reports[0], usage_report_ie);
@@ -766,7 +738,8 @@ mod tests {
         let response = SessionDeletionResponseBuilder::new(12345, 67890)
             .cause_accepted()
             .additional_usage_reports_information(auri_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(
             response.additional_usage_reports_information,
@@ -799,7 +772,8 @@ mod tests {
             .cause_accepted()
             .packet_rate_status_report(prsr_ie1.clone())
             .packet_rate_status_reports(vec![prsr_ie2.clone()])
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(response.packet_rate_status_reports.len(), 2);
         assert_eq!(response.packet_rate_status_reports[0], prsr_ie1);
@@ -827,7 +801,8 @@ mod tests {
             .cause_accepted()
             .mbs_session_n4_information(mbs_ie1.clone())
             .mbs_session_n4_informations(vec![mbs_ie2.clone()])
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(response.mbs_session_n4_information.len(), 2);
         assert_eq!(response.mbs_session_n4_information[0], mbs_ie1);
@@ -849,7 +824,8 @@ mod tests {
         let response = SessionDeletionResponseBuilder::new(12345, 67890)
             .cause_accepted()
             .pfcpsdrsp_flags(flags_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(response.pfcpsdrsp_flags, Some(flags_ie.clone()));
 
@@ -871,7 +847,8 @@ mod tests {
             .cause_accepted()
             .tl_container(tl_ie1.clone())
             .tl_containers(vec![tl_ie2.clone()])
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(response.tl_container.len(), 2);
         assert_eq!(response.tl_container[0], tl_ie1);
@@ -906,7 +883,8 @@ mod tests {
             .mbs_session_n4_information(mbs_ie.clone())
             .pfcpsdrsp_flags(flags_ie.clone())
             .tl_container(tl_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         // Verify all IEs are present
         assert_eq!(

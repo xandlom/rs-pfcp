@@ -36,13 +36,13 @@ let response = SessionEstablishmentResponseBuilder::accepted(seid, seq)
 // Or with cause values
 let response = SessionModificationResponseBuilder::new(seid, seq)
     .cause_accepted()
-    .marshal();
+    .marshal()?;
 
 // Requests with type-safe builders
 let request = AssociationSetupRequestBuilder::new(seq)
     .node_id(Ipv4Addr::new(10, 0, 0, 1))
     .recovery_time_stamp(SystemTime::now())
-    .marshal();
+    .marshal()?;
 
 // IntoIe tuple conversions for common IEs
 use rs_pfcp::ie::IntoIe;

@@ -614,21 +614,14 @@ impl SessionModificationResponseBuilder {
 
     /// Builds the SessionModificationResponse message.
     ///
-    /// # Panics
-    /// Panics if the required cause IE is not set.
-    pub fn build(self) -> SessionModificationResponse {
-        self.try_build()
-            .expect("Cause IE is required for SessionModificationResponse")
-    }
-
-    /// Tries to build the SessionModificationResponse message.
-    ///
-    /// # Returns
-    /// Returns an error if the required cause IE is not set.
-    pub fn try_build(self) -> Result<SessionModificationResponse, &'static str> {
-        let cause = self
-            .cause
-            .ok_or("Cause IE is required for SessionModificationResponse")?;
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if the required `cause` IE is not set.
+    pub fn build(self) -> Result<SessionModificationResponse, PfcpError> {
+        let cause = self.cause.ok_or(PfcpError::MissingMandatoryIe {
+            ie_type: IeType::Cause,
+            message_type: Some(MsgType::SessionModificationResponse),
+            parent_ie: None,
+        })?;
 
         let mut header = Header::new(
             MsgType::SessionModificationResponse,
@@ -710,8 +703,11 @@ impl SessionModificationResponseBuilder {
     }
 
     /// Builds and marshals the SessionModificationResponse in one step.
-    pub fn marshal(self) -> Vec<u8> {
-        self.build().marshal()
+    ///
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if the required `cause` IE is not set.
+    pub fn marshal(self) -> Result<Vec<u8>, PfcpError> {
+        Ok(self.build()?.marshal())
     }
 }
 
@@ -731,7 +727,8 @@ mod tests {
 
         let response = SessionModificationResponseBuilder::new(12345, 67890)
             .cause_ie(cause_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 67890);
         assert_eq!(response.seid(), Some(Seid(12345)));
@@ -753,7 +750,8 @@ mod tests {
         let response = SessionModificationResponseBuilder::new(11111, 22222)
             .cause_ie(cause_ie.clone())
             .offending_ie(offending_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 22222);
         assert_eq!(response.seid(), Some(Seid(11111)));
@@ -773,7 +771,8 @@ mod tests {
         let response = SessionModificationResponseBuilder::new(33333, 44444)
             .cause_ie(cause_ie.clone())
             .created_pdr(created_pdr_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 44444);
         assert_eq!(response.seid(), Some(Seid(33333)));
@@ -795,7 +794,8 @@ mod tests {
             .cause_ie(cause_ie)
             .created_pdr(created_pdr1_ie.clone())
             .created_pdr(created_pdr2_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(
             response.created_pdrs,
@@ -823,7 +823,8 @@ mod tests {
         let response = SessionModificationResponseBuilder::new(1, 2)
             .cause_ie(cause_ie)
             .created_pdrs(vec![created_pdr1_ie.clone(), created_pdr2_ie.clone()])
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(
             response.created_pdrs,
@@ -841,7 +842,8 @@ mod tests {
         let response = SessionModificationResponseBuilder::new(55555, 66666)
             .cause_ie(cause_ie.clone())
             .pdn_type(pdn_type_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 66666);
         assert_eq!(response.seid(), Some(Seid(55555)));
@@ -864,7 +866,8 @@ mod tests {
             .cause_ie(cause_ie.clone())
             .ie(ie1.clone())
             .ies(vec![ie2.clone(), ie3.clone()])
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 88888);
         assert_eq!(response.seid(), Some(Seid(77777)));
@@ -889,7 +892,8 @@ mod tests {
             .created_pdr(created_pdr_ie.clone())
             .pdn_type(pdn_type_ie.clone())
             .ie(additional_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 11110);
         assert_eq!(response.seid(), Some(Seid(99999)));
@@ -901,36 +905,23 @@ mod tests {
     }
 
     #[test]
-    fn test_session_modification_response_builder_try_build_success() {
-        let cause = Cause::new(CauseValue::RequestAccepted);
-        let cause_ie = Ie::new(IeType::Cause, cause.marshal().to_vec());
-
-        let result = SessionModificationResponseBuilder::new(12345, 67890)
-            .cause_ie(cause_ie.clone())
-            .try_build();
-
-        assert!(result.is_ok());
-        let response = result.unwrap();
-        assert_eq!(*response.sequence(), 67890);
-        assert_eq!(response.seid(), Some(Seid(12345)));
-        assert_eq!(response.cause, cause_ie);
-    }
-
-    #[test]
-    fn test_session_modification_response_builder_try_build_missing_cause() {
-        let result = SessionModificationResponseBuilder::new(12345, 67890).try_build();
-
-        assert!(result.is_err());
-        assert_eq!(
-            result.unwrap_err(),
-            "Cause IE is required for SessionModificationResponse"
-        );
-    }
-
-    #[test]
-    #[should_panic(expected = "Cause IE is required for SessionModificationResponse")]
-    fn test_session_modification_response_builder_build_panic() {
-        SessionModificationResponseBuilder::new(12345, 67890).build();
+    fn test_session_modification_response_builder_missing_cause() {
+        assert!(matches!(
+            SessionModificationResponseBuilder::new(12345, 67890).build(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::Cause,
+                message_type: Some(MsgType::SessionModificationResponse),
+                parent_ie: None,
+            })
+        ));
+        assert!(matches!(
+            SessionModificationResponseBuilder::new(12345, 67890).marshal(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::Cause,
+                message_type: Some(MsgType::SessionModificationResponse),
+                parent_ie: None,
+            })
+        ));
     }
 
     #[test]
@@ -945,7 +936,8 @@ mod tests {
             .cause_ie(cause_ie)
             .offending_ie(offending_ie)
             .created_pdr(created_pdr_ie)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = original.marshal();
         let unmarshaled = SessionModificationResponse::unmarshal(&marshaled).unwrap();
@@ -975,7 +967,8 @@ mod tests {
         let response = SessionModificationResponseBuilder::new(12345, 67890)
             .cause_accepted()
             .usage_report(usage_report_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(response.usage_reports.len(), 1);
         assert_eq!(response.usage_reports[0], usage_report_ie);
@@ -1009,7 +1002,8 @@ mod tests {
         let response = SessionModificationResponseBuilder::new(11111, 22222)
             .cause_accepted()
             .usage_reports(vec![usage_report1.to_ie(), usage_report2.to_ie()])
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(response.usage_reports.len(), 2);
 

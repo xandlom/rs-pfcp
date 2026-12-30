@@ -210,30 +210,19 @@ impl AssociationReleaseResponseBuilder {
 
     /// Builds the AssociationReleaseResponse message.
     ///
-    /// # Panics
-    /// Panics if the required cause or node_id IEs are not set.
-    pub fn build(self) -> AssociationReleaseResponse {
-        let cause = self
-            .cause
-            .expect("Cause IE is required for AssociationReleaseResponse");
-        let node_id = self
-            .node_id
-            .expect("Node ID IE is required for AssociationReleaseResponse");
-
-        AssociationReleaseResponse::new(self.sequence, cause, node_id)
-    }
-
-    /// Tries to build the AssociationReleaseResponse message.
-    ///
-    /// # Returns
-    /// Returns an error if the required cause or node_id IEs are not set.
-    pub fn try_build(self) -> Result<AssociationReleaseResponse, &'static str> {
-        let cause = self
-            .cause
-            .ok_or("Cause IE is required for AssociationReleaseResponse")?;
-        let node_id = self
-            .node_id
-            .ok_or("Node ID IE is required for AssociationReleaseResponse")?;
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if the required `cause` or `node_id` IEs are not set.
+    pub fn build(self) -> Result<AssociationReleaseResponse, PfcpError> {
+        let cause = self.cause.ok_or(PfcpError::MissingMandatoryIe {
+            ie_type: IeType::Cause,
+            message_type: Some(MsgType::AssociationReleaseResponse),
+            parent_ie: None,
+        })?;
+        let node_id = self.node_id.ok_or(PfcpError::MissingMandatoryIe {
+            ie_type: IeType::NodeId,
+            message_type: Some(MsgType::AssociationReleaseResponse),
+            parent_ie: None,
+        })?;
 
         Ok(AssociationReleaseResponse::new(
             self.sequence,
@@ -246,6 +235,9 @@ impl AssociationReleaseResponseBuilder {
     ///
     /// This is a convenience method that combines `build()` and `marshal()`.
     ///
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if the required `cause` or `node_id` IEs are not set.
+    ///
     /// # Example
     /// ```
     /// use rs_pfcp::message::association_release_response::AssociationReleaseResponseBuilder;
@@ -256,10 +248,11 @@ impl AssociationReleaseResponseBuilder {
     /// let bytes = AssociationReleaseResponseBuilder::new(1)
     ///     .cause(CauseValue::RequestAccepted)
     ///     .node_id(node_id)
-    ///     .marshal();
+    ///     .marshal()?;
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
-    pub fn marshal(self) -> Vec<u8> {
-        self.build().marshal()
+    pub fn marshal(self) -> Result<Vec<u8>, PfcpError> {
+        Ok(self.build()?.marshal())
     }
 }
 
@@ -280,7 +273,8 @@ mod tests {
         let response = AssociationReleaseResponseBuilder::new(12345)
             .cause_ie(cause_ie.clone())
             .node_id(node_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*response.sequence(), 12345);
         assert_eq!(response.msg_type(), MsgType::AssociationReleaseResponse);
@@ -289,77 +283,57 @@ mod tests {
     }
 
     #[test]
-    fn test_association_release_response_builder_try_build_success() {
-        let cause = Cause::new(CauseValue::RequestAccepted);
-        let cause_ie = Ie::new(IeType::Cause, cause.marshal().to_vec());
-
+    fn test_association_release_response_builder_missing_cause() {
         let node_id = NodeId::new_ipv4(Ipv4Addr::new(192, 168, 1, 1));
         let node_ie = Ie::new(IeType::NodeId, node_id.marshal());
 
-        let result = AssociationReleaseResponseBuilder::new(12345)
-            .cause_ie(cause_ie.clone())
-            .node_id(node_ie.clone())
-            .try_build();
-
-        assert!(result.is_ok());
-        let response = result.unwrap();
-        assert_eq!(*response.sequence(), 12345);
-        assert_eq!(response.cause_ie(), &cause_ie);
-        assert_eq!(response.node_id_ie(), &node_ie);
+        assert!(matches!(
+            AssociationReleaseResponseBuilder::new(12345)
+                .node_id(node_ie.clone())
+                .build(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::Cause,
+                message_type: Some(MsgType::AssociationReleaseResponse),
+                parent_ie: None,
+            })
+        ));
+        assert!(matches!(
+            AssociationReleaseResponseBuilder::new(12345)
+                .node_id(node_ie)
+                .marshal(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::Cause,
+                message_type: Some(MsgType::AssociationReleaseResponse),
+                parent_ie: None,
+            })
+        ));
     }
 
     #[test]
-    fn test_association_release_response_builder_try_build_missing_cause() {
-        let node_id = NodeId::new_ipv4(Ipv4Addr::new(192, 168, 1, 1));
-        let node_ie = Ie::new(IeType::NodeId, node_id.marshal());
-
-        let result = AssociationReleaseResponseBuilder::new(12345)
-            .node_id(node_ie)
-            .try_build();
-
-        assert!(result.is_err());
-        assert_eq!(
-            result.unwrap_err(),
-            "Cause IE is required for AssociationReleaseResponse"
-        );
-    }
-
-    #[test]
-    fn test_association_release_response_builder_try_build_missing_node_id() {
+    fn test_association_release_response_builder_missing_node_id() {
         let cause = Cause::new(CauseValue::RequestAccepted);
         let cause_ie = Ie::new(IeType::Cause, cause.marshal().to_vec());
 
-        let result = AssociationReleaseResponseBuilder::new(12345)
-            .cause_ie(cause_ie)
-            .try_build();
-
-        assert!(result.is_err());
-        assert_eq!(
-            result.unwrap_err(),
-            "Node ID IE is required for AssociationReleaseResponse"
-        );
-    }
-
-    #[test]
-    #[should_panic(expected = "Cause IE is required for AssociationReleaseResponse")]
-    fn test_association_release_response_builder_build_panic_missing_cause() {
-        let node_id = NodeId::new_ipv4(Ipv4Addr::new(192, 168, 1, 1));
-        let node_ie = Ie::new(IeType::NodeId, node_id.marshal());
-
-        AssociationReleaseResponseBuilder::new(12345)
-            .node_id(node_ie)
-            .build();
-    }
-
-    #[test]
-    #[should_panic(expected = "Node ID IE is required for AssociationReleaseResponse")]
-    fn test_association_release_response_builder_build_panic_missing_node_id() {
-        let cause = Cause::new(CauseValue::RequestAccepted);
-        let cause_ie = Ie::new(IeType::Cause, cause.marshal().to_vec());
-
-        AssociationReleaseResponseBuilder::new(12345)
-            .cause_ie(cause_ie)
-            .build();
+        assert!(matches!(
+            AssociationReleaseResponseBuilder::new(12345)
+                .cause_ie(cause_ie.clone())
+                .build(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::NodeId,
+                message_type: Some(MsgType::AssociationReleaseResponse),
+                parent_ie: None,
+            })
+        ));
+        assert!(matches!(
+            AssociationReleaseResponseBuilder::new(12345)
+                .cause_ie(cause_ie)
+                .marshal(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::NodeId,
+                message_type: Some(MsgType::AssociationReleaseResponse),
+                parent_ie: None,
+            })
+        ));
     }
 
     #[test]
@@ -373,7 +347,8 @@ mod tests {
         let original = AssociationReleaseResponseBuilder::new(98765)
             .cause_ie(cause_ie)
             .node_id(node_ie)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = original.marshal();
         let unmarshaled = AssociationReleaseResponse::unmarshal(&marshaled).unwrap();

@@ -433,10 +433,12 @@ mod tests {
     fn test_compare_headers_same() {
         let msg1 = HeartbeatRequestBuilder::new(100)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let msg2 = HeartbeatRequestBuilder::new(100)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let options = ComparisonOptions::default();
         let header_match = compare_headers(&msg1, &msg2, &options);
@@ -449,10 +451,12 @@ mod tests {
     fn test_compare_headers_different_sequence() {
         let msg1 = HeartbeatRequestBuilder::new(100)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let msg2 = HeartbeatRequestBuilder::new(200)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let options = ComparisonOptions::default();
         let header_match = compare_headers(&msg1, &msg2, &options);
@@ -465,10 +469,12 @@ mod tests {
     fn test_compare_headers_ignore_sequence() {
         let msg1 = HeartbeatRequestBuilder::new(100)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let msg2 = HeartbeatRequestBuilder::new(200)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let options = ComparisonOptions {
             ignore_sequence: true,
@@ -486,10 +492,12 @@ mod tests {
     fn test_execute_comparison_identical() {
         let msg1 = HeartbeatRequestBuilder::new(100)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let msg2 = HeartbeatRequestBuilder::new(100)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let options = ComparisonOptions::default();
         let result = execute_comparison(&msg1, &msg2, &options).unwrap();
@@ -503,10 +511,12 @@ mod tests {
     fn test_execute_comparison_different_sequence() {
         let msg1 = HeartbeatRequestBuilder::new(100)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let msg2 = HeartbeatRequestBuilder::new(200)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let options = ComparisonOptions::default();
         let result = execute_comparison(&msg1, &msg2, &options).unwrap();
@@ -519,10 +529,12 @@ mod tests {
     fn test_execute_comparison_ignore_sequence() {
         let msg1 = HeartbeatRequestBuilder::new(100)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
         let msg2 = HeartbeatRequestBuilder::new(200)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let options = ComparisonOptions {
             ignore_sequence: true,

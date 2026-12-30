@@ -42,8 +42,12 @@ MessageComparator::new(msg1.as_ref(), msg2.as_ref()).test_mode().compare()?;
 - `MessageDisplay` is implemented for sized `M: Message` types and `Box<dyn Message>`, **not** bare `&dyn Message`. Use `<M: Message>(msg: &M)` in helper functions.
 - PFCP messages do not implement `std::fmt::Display` or `serde::Serialize`; use `.to_yaml()` or `.to_json_pretty()`.
 
-### Builder `.marshal()` Missing
-Only `18/25` message builders expose `.marshal()`. For the remaining 7 (`AssociationReleaseRequestBuilder`, `AssociationUpdateRequestBuilder`, `NodeReportRequestBuilder`, `PfdManagementRequestBuilder`, `SessionSetDeletionRequestBuilder`, `SessionSetModificationRequestBuilder`, `VersionNotSupportedResponseBuilder`), call `.build()` (handling `Result` for `NodeReportRequestBuilder` and `SessionSetModificationRequestBuilder`) then `.marshal()`. See [api-cheatsheet.md](../reference/api-cheatsheet.md#25-message-builder-truth-table).
+### Builder `.build()` / `.marshal()` Return Types
+All 25 message builders implement both `.build()` and `.marshal()`, and **none panic**:
+- `20/25` validate mandatory IEs and return `Result<Msg, PfcpError>` / `Result<Vec<u8>, PfcpError>` (yielding `PfcpError::MissingMandatoryIe` if a required IE is omitted).
+- `5/25` are infallible (all setters optional) and return `Msg` / `Vec<u8>` directly.
+
+See [api-cheatsheet.md](../reference/api-cheatsheet.md#25-message-builder-truth-table) for the exact per-builder matrix.
 
 ---
 

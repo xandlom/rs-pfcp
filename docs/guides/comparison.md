@@ -10,7 +10,7 @@ When comparing `Box<dyn Message>` values returned by `rs_pfcp::message::parse()`
 use rs_pfcp::comparison::MessageComparator;
 use rs_pfcp::message::parse;
 # use rs_pfcp::message::heartbeat_request::HeartbeatRequestBuilder;
-# let bytes1 = HeartbeatRequestBuilder::new(1).recovery_time_stamp(std::time::SystemTime::now()).marshal();
+# let bytes1 = HeartbeatRequestBuilder::new(1).recovery_time_stamp(std::time::SystemTime::now()).marshal()?;
 # let bytes2 = bytes1.clone();
 
 let msg1 = parse(&bytes1)?;
@@ -47,8 +47,8 @@ With concrete `Message` values (e.g. `SessionEstablishmentRequest`), pass `&msg1
 # use rs_pfcp::comparison::MessageComparator;
 # use rs_pfcp::message::heartbeat_request::HeartbeatRequestBuilder;
 # use rs_pfcp::message::parse;
-# let original = HeartbeatRequestBuilder::new(1).recovery_time_stamp(std::time::SystemTime::now()).build();
-# let parsed = HeartbeatRequestBuilder::new(2).recovery_time_stamp(std::time::SystemTime::now()).build();
+# let original = HeartbeatRequestBuilder::new(1).recovery_time_stamp(std::time::SystemTime::now()).build()?;
+# let parsed = HeartbeatRequestBuilder::new(2).recovery_time_stamp(std::time::SystemTime::now()).build()?;
 # let msg1 = parse(&rs_pfcp::message::Message::marshal(&original))?;
 # let msg2 = parse(&rs_pfcp::message::Message::marshal(&parsed))?;
 // Unit test round-trip check
@@ -86,7 +86,7 @@ use rs_pfcp::comparison::{IeMultiplicityMode, MessageComparator, OptionalIeMode}
 use rs_pfcp::ie::IeType;
 # use rs_pfcp::message::heartbeat_request::HeartbeatRequestBuilder;
 # use rs_pfcp::message::parse;
-# let b = HeartbeatRequestBuilder::new(1).recovery_time_stamp(std::time::SystemTime::now()).marshal();
+# let b = HeartbeatRequestBuilder::new(1).recovery_time_stamp(std::time::SystemTime::now()).marshal()?;
 # let msg1 = parse(&b)?;
 # let msg2 = parse(&b)?;
 
@@ -115,8 +115,8 @@ Detailed YAML diff generation is opt-in (leaving it off is the fast path):
 # use rs_pfcp::comparison::MessageComparator;
 # use rs_pfcp::message::heartbeat_request::HeartbeatRequestBuilder;
 # use rs_pfcp::message::parse;
-# let b1 = HeartbeatRequestBuilder::new(1).recovery_time_stamp(std::time::SystemTime::now()).marshal();
-# let b2 = HeartbeatRequestBuilder::new(2).recovery_time_stamp(std::time::SystemTime::now()).marshal();
+# let b1 = HeartbeatRequestBuilder::new(1).recovery_time_stamp(std::time::SystemTime::now()).marshal()?;
+# let b2 = HeartbeatRequestBuilder::new(2).recovery_time_stamp(std::time::SystemTime::now()).marshal()?;
 # let msg1 = parse(&b1)?;
 # let msg2 = parse(&b2)?;
 let result = MessageComparator::new(msg1.as_ref(), msg2.as_ref())

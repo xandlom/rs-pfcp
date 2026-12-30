@@ -1004,7 +1004,8 @@ mod tests {
         Box::new(
             HeartbeatRequestBuilder::new(12345)
                 .recovery_time_stamp_ie(recovery_ie)
-                .build(),
+                .build()
+                .unwrap(),
         )
     }
 
@@ -1015,7 +1016,8 @@ mod tests {
         Box::new(
             HeartbeatResponseBuilder::new(12345)
                 .recovery_time_stamp_ie(recovery_ie)
-                .build(),
+                .build()
+                .unwrap(),
         )
     }
 
@@ -1356,7 +1358,8 @@ mod tests {
     fn test_display_message_with_recovery_time_stamp() {
         let request = HeartbeatRequestBuilder::new(99999)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let yaml = request.to_yaml().expect("Failed to convert to YAML");
         assert!(yaml.contains("sequence: 99999"));
@@ -2088,7 +2091,8 @@ mod tests {
         // this test module) for all three format methods.
         let request = HeartbeatRequestBuilder::new(99999)
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let pretty = request
             .to_json_pretty()

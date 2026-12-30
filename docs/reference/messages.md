@@ -22,11 +22,11 @@ For exact builder signatures and `.build()` vs `.marshal()` return types, see [a
 ## 1. Node Management Messages
 
 ### `HeartbeatRequest` (Type 1)
-- **Module**: [`src/message/heartbeat_request.rs`](../../src/message/heartbeat_request.rs) | **Builder**: `HeartbeatRequestBuilder` (`.build()`, `.marshal()`)
+- **Module**: [`src/message/heartbeat_request.rs`](../../src/message/heartbeat_request.rs) | **Builder**: `HeartbeatRequestBuilder` (`.build() -> Result<_, PfcpError>`, `.marshal() -> Result<Vec<u8>, PfcpError>`)
 - **Fields**: `recovery_time_stamp` (M), `source_ip_address` (O), `ies`
 
 ### `HeartbeatResponse` (Type 2)
-- **Module**: [`src/message/heartbeat_response.rs`](../../src/message/heartbeat_response.rs) | **Builder**: `HeartbeatResponseBuilder` (`.build()`, `.marshal()`)
+- **Module**: [`src/message/heartbeat_response.rs`](../../src/message/heartbeat_response.rs) | **Builder**: `HeartbeatResponseBuilder` (`.build() -> Result<_, PfcpError>`, `.marshal() -> Result<Vec<u8>, PfcpError>`)
 - **Fields**: `recovery_time_stamp` (M), `ies`
 
 ---
@@ -34,11 +34,11 @@ For exact builder signatures and `.build()` vs `.marshal()` return types, see [a
 ## 2. PFD Management Messages
 
 ### `PfdManagementRequest` (Type 3)
-- **Module**: [`src/message/pfd_management_request.rs`](../../src/message/pfd_management_request.rs) | **Builder**: `PfdManagementRequestBuilder` (`.build()`)
+- **Module**: [`src/message/pfd_management_request.rs`](../../src/message/pfd_management_request.rs) | **Builder**: `PfdManagementRequestBuilder` (`.build()`, `.marshal()`)
 - **Fields**: `application_ids_pfds` (C/multiple), `node_id` (O), `ies`
 
 ### `PfdManagementResponse` (Type 4)
-- **Module**: [`src/message/pfd_management_response.rs`](../../src/message/pfd_management_response.rs) | **Builder**: `PfdManagementResponseBuilder` (`.build()`, `.marshal()`)
+- **Module**: [`src/message/pfd_management_response.rs`](../../src/message/pfd_management_response.rs) | **Builder**: `PfdManagementResponseBuilder` (`.build() -> Result<_, PfcpError>`, `.marshal() -> Result<Vec<u8>, PfcpError>`)
 - **Fields**: `cause` (M), `offending_ie` (C), `node_id` (O), `ies`
 
 ---
@@ -46,27 +46,27 @@ For exact builder signatures and `.build()` vs `.marshal()` return types, see [a
 ## 3. Association Management Messages
 
 ### `AssociationSetupRequest` (Type 5)
-- **Module**: [`src/message/association_setup_request.rs`](../../src/message/association_setup_request.rs) | **Builder**: `AssociationSetupRequestBuilder` (`.build()`, `.marshal()`)
+- **Module**: [`src/message/association_setup_request.rs`](../../src/message/association_setup_request.rs) | **Builder**: `AssociationSetupRequestBuilder` (`.build() -> Result<_, PfcpError>`, `.marshal() -> Result<Vec<u8>, PfcpError>`)
 - **Fields**: `node_id` (M), `recovery_time_stamp` (M), `up_function_features` / `cp_function_features`, `user_plane_ip_resource_information`, `alternative_smf_ip_address`, `smf_set_id`, `pfcpasreq_flags`, `clock_drift_control_information`, `ue_ip_address_pool_information`, `gtpu_path_qos_control_information`, `nf_instance_id`, `pfcp_association_release_request`, `ies`
 
 ### `AssociationSetupResponse` (Type 6)
-- **Module**: [`src/message/association_setup_response.rs`](../../src/message/association_setup_response.rs) | **Builder**: `AssociationSetupResponseBuilder` (`.build()`, `.marshal()`)
+- **Module**: [`src/message/association_setup_response.rs`](../../src/message/association_setup_response.rs) | **Builder**: `AssociationSetupResponseBuilder` (`.build() -> Result<_, PfcpError>`, `.marshal() -> Result<Vec<u8>, PfcpError>`)
 - **Fields**: `node_id` (M), `cause` (M), `recovery_time_stamp` (M in spec; `Option<Ie>` in current struct), `up_function_features`, `cp_function_features`, `user_plane_ip_resource_information`, `alternative_smf_ip_address`, `smf_set_id`, `pfcpasrsp_flags`, `clock_drift_control_information`, `ue_ip_address_pool_information`, `gtpu_path_qos_control_information`, `ies`
 
 ### `AssociationUpdateRequest` (Type 7)
-- **Module**: [`src/message/association_update_request.rs`](../../src/message/association_update_request.rs) | **Builder**: `AssociationUpdateRequestBuilder` (`.build()`)
+- **Module**: [`src/message/association_update_request.rs`](../../src/message/association_update_request.rs) | **Builder**: `AssociationUpdateRequestBuilder` (`.build() -> Result<_, PfcpError>`, `.marshal() -> Result<Vec<u8>, PfcpError>`)
 - **Fields**: `node_id` (M), `up_function_features`, `cp_function_features`, `pfcp_association_release_request`, `graceful_release_period`, `user_plane_ip_resource_information`, `pfcpau_req_flags`, `alternative_smf_ip_address`, `smf_set_id`, `clock_drift_control_information`, `ue_ip_address_pool_information`, `gtpu_path_qos_control_information`, `ies`
 
 ### `AssociationUpdateResponse` (Type 8)
-- **Module**: [`src/message/association_update_response.rs`](../../src/message/association_update_response.rs) | **Builder**: `AssociationUpdateResponseBuilder` (`.build()`, `.marshal()`)
+- **Module**: [`src/message/association_update_response.rs`](../../src/message/association_update_response.rs) | **Builder**: `AssociationUpdateResponseBuilder` (`.build() -> Result<_, PfcpError>`, `.marshal() -> Result<Vec<u8>, PfcpError>`)
 - **Fields**: `node_id` (M), `cause` (M), `up_function_features`, `cp_function_features`, `ies`
 
 ### `AssociationReleaseRequest` (Type 9)
-- **Module**: [`src/message/association_release_request.rs`](../../src/message/association_release_request.rs) | **Builder**: `AssociationReleaseRequestBuilder` (`.build()`)
+- **Module**: [`src/message/association_release_request.rs`](../../src/message/association_release_request.rs) | **Builder**: `AssociationReleaseRequestBuilder` (`.build() -> Result<_, PfcpError>`, `.marshal() -> Result<Vec<u8>, PfcpError>`)
 - **Fields**: `node_id` (M), `ies`
 
 ### `AssociationReleaseResponse` (Type 10)
-- **Module**: [`src/message/association_release_response.rs`](../../src/message/association_release_response.rs) | **Builder**: `AssociationReleaseResponseBuilder` (`.build()`, `.marshal()`)
+- **Module**: [`src/message/association_release_response.rs`](../../src/message/association_release_response.rs) | **Builder**: `AssociationReleaseResponseBuilder` (`.build() -> Result<_, PfcpError>`, `.marshal() -> Result<Vec<u8>, PfcpError>`)
 - **Fields**: `node_id` (M), `cause` (M), `ies`
 
 ---
@@ -74,7 +74,7 @@ For exact builder signatures and `.build()` vs `.marshal()` return types, see [a
 ## 4. Version & Error Management
 
 ### `VersionNotSupportedResponse` (Type 11)
-- **Module**: [`src/message/version_not_supported_response.rs`](../../src/message/version_not_supported_response.rs) | **Builder**: `VersionNotSupportedResponseBuilder` (`.build()`)
+- **Module**: [`src/message/version_not_supported_response.rs`](../../src/message/version_not_supported_response.rs) | **Builder**: `VersionNotSupportedResponseBuilder` (`.build()`, `.marshal()`)
 - **Fields**: `ies` (header echoes unsupported version notice)
 
 ---
@@ -82,11 +82,11 @@ For exact builder signatures and `.build()` vs `.marshal()` return types, see [a
 ## 5. Node Reporting Messages
 
 ### `NodeReportRequest` (Type 12)
-- **Module**: [`src/message/node_report_request.rs`](../../src/message/node_report_request.rs) | **Builder**: `NodeReportRequestBuilder` (`.build() -> Result<_, PfcpError>`)
+- **Module**: [`src/message/node_report_request.rs`](../../src/message/node_report_request.rs) | **Builder**: `NodeReportRequestBuilder` (`.build() -> Result<_, PfcpError>`, `.marshal() -> Result<Vec<u8>, PfcpError>`)
 - **Fields**: `node_id` (M), `node_report_type` (M), `user_plane_path_failure_report` (C), `user_plane_path_recovery_report` (C), `clock_drift_report` (C), `gtpu_path_qos_report` (C), `ies`
 
 ### `NodeReportResponse` (Type 13)
-- **Module**: [`src/message/node_report_response.rs`](../../src/message/node_report_response.rs) | **Builder**: `NodeReportResponseBuilder` (`.build()`, `.marshal()`)
+- **Module**: [`src/message/node_report_response.rs`](../../src/message/node_report_response.rs) | **Builder**: `NodeReportResponseBuilder` (`.build() -> Result<_, PfcpError>`, `.marshal() -> Result<Vec<u8>, PfcpError>`)
 - **Fields**: `node_id` (M), `cause` (M), `offending_ie` (C), `ies`
 
 ---
@@ -94,15 +94,15 @@ For exact builder signatures and `.build()` vs `.marshal()` return types, see [a
 ## 6. Session Set Management Messages
 
 ### `SessionSetDeletionRequest` (Type 14)
-- **Module**: [`src/message/session_set_deletion_request.rs`](../../src/message/session_set_deletion_request.rs) | **Builder**: `SessionSetDeletionRequestBuilder` (`.build()`)
+- **Module**: [`src/message/session_set_deletion_request.rs`](../../src/message/session_set_deletion_request.rs) | **Builder**: `SessionSetDeletionRequestBuilder` (`.build() -> Result<_, PfcpError>`, `.marshal() -> Result<Vec<u8>, PfcpError>`)
 - **Fields**: `node_id` (M), `sgw_c_fq_csid`, `pgw_c_fq_csid`, `sgw_u_fq_csid`, `pgw_u_fq_csid`, `twan_fq_csid`, `epdg_fq_csid`, `mme_fq_csid`, `ies`
 
 ### `SessionSetDeletionResponse` (Type 15)
-- **Module**: [`src/message/session_set_deletion_response.rs`](../../src/message/session_set_deletion_response.rs) | **Builder**: `SessionSetDeletionResponseBuilder` (`.build()`, `.marshal()`)
+- **Module**: [`src/message/session_set_deletion_response.rs`](../../src/message/session_set_deletion_response.rs) | **Builder**: `SessionSetDeletionResponseBuilder` (`.build() -> Result<_, PfcpError>`, `.marshal() -> Result<Vec<u8>, PfcpError>`)
 - **Fields**: `node_id` (M), `cause` (M), `offending_ie` (C), `ies`
 
 ### `SessionSetModificationRequest` (Type 16)
-- **Module**: [`src/message/session_set_modification_request.rs`](../../src/message/session_set_modification_request.rs) | **Builder**: `SessionSetModificationRequestBuilder` (`.build() -> Result<_, PfcpError>`)
+- **Module**: [`src/message/session_set_modification_request.rs`](../../src/message/session_set_modification_request.rs) | **Builder**: `SessionSetModificationRequestBuilder` (`.build() -> Result<_, PfcpError>`, `.marshal() -> Result<Vec<u8>, PfcpError>`)
 - **Fields**: `node_id` (M), `session_change_infos` (`PfcpSessionChangeInfo`, M/multiple — wraps `AlternativeSmfIpAddress`, FQ-CSIDs, `GroupId`, `CpIpAddress`), `ies`
 
 ### `SessionSetModificationResponse` (Type 17)
@@ -128,7 +128,7 @@ For exact builder signatures and `.build()` vs `.marshal()` return types, see [a
 - **Key IEs**: `fseid` (C), `remove_pdrs`, `remove_fars`, `remove_urrs`, `remove_qers`, `remove_bars`, `remove_traffic_endpoints`, `create_pdrs`, `create_fars`, `create_urrs`, `create_qers`, `create_bars`, `create_traffic_endpoints`, `update_pdrs`, `update_fars`, `update_urrs`, `update_qers`, `update_bars`, `update_traffic_endpoints`, `pfcpsmreq_flags`, `query_urrs`, `node_id`, `ies`
 
 ### `SessionModificationResponse` (Type 53)
-- **Module**: [`src/message/session_modification_response.rs`](../../src/message/session_modification_response.rs) | **Builder**: `SessionModificationResponseBuilder` (`.build()`, `.marshal()`)
+- **Module**: [`src/message/session_modification_response.rs`](../../src/message/session_modification_response.rs) | **Builder**: `SessionModificationResponseBuilder` (`.build() -> Result<_, PfcpError>`, `.marshal() -> Result<Vec<u8>, PfcpError>`)
 - **Key IEs**: `cause` (M), `offending_ie` (C), `created_pdrs` (C), `updated_pdrs` (C), `usage_reports` (C), `failed_rule_id` (C), `partial_failure_information` (C), `additional_usage_reports_information` (C), `created_traffic_endpoints` (C), `load_control_information` (O), `overload_control_information` (O), `tsc_management_information`, `atsss_control_parameters`, `packet_rate_status_reports`, `mbs_session_n4_information`, `ies`
 
 ### `SessionDeletionRequest` (Type 54)
@@ -136,7 +136,7 @@ For exact builder signatures and `.build()` vs `.marshal()` return types, see [a
 - **Fields**: `tl_container` (C/multiple), `node_id` (C), `cp_fseid` (C), `ies`
 
 ### `SessionDeletionResponse` (Type 55)
-- **Module**: [`src/message/session_deletion_response.rs`](../../src/message/session_deletion_response.rs) | **Builder**: `SessionDeletionResponseBuilder` (`.build()`, `.marshal()`)
+- **Module**: [`src/message/session_deletion_response.rs`](../../src/message/session_deletion_response.rs) | **Builder**: `SessionDeletionResponseBuilder` (`.build() -> Result<_, PfcpError>`, `.marshal() -> Result<Vec<u8>, PfcpError>`)
 - **Fields**: `cause` (M), `offending_ie` (C), `load_control_information` (O), `overload_control_information` (O), `usage_reports` (C), `additional_usage_reports_information` (C), `packet_rate_status_reports` (C), `mbs_session_n4_information` (C), `tl_container` (C), `ies`
 
 ### `SessionReportRequest` (Type 56)

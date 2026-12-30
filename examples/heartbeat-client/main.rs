@@ -16,7 +16,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let marshaled = HeartbeatRequestBuilder::new(1)
         .recovery_time_stamp(SystemTime::now())
         .source_ip_address(Ipv4Addr::new(127, 0, 0, 1))
-        .marshal();
+        .marshal()?;
 
     // Send heartbeat request
     socket.send(&marshaled)?;

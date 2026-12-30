@@ -589,69 +589,21 @@ impl AssociationSetupRequestBuilder {
 
     /// Builds the AssociationSetupRequest message.
     ///
-    /// # Panics
-    /// Panics if required node_id or recovery_time_stamp IEs are not set.
-    pub fn build(self) -> AssociationSetupRequest {
-        let node_id = self
-            .node_id
-            .expect("Node ID IE is required for AssociationSetupRequest");
-        let recovery_time_stamp = self
-            .recovery_time_stamp
-            .expect("Recovery Time Stamp IE is required for AssociationSetupRequest");
-
-        AssociationSetupRequest::new(
-            self.sequence,
-            node_id,
-            recovery_time_stamp,
-            self.up_function_features,
-            self.cp_function_features,
-            self.alternative_smf_ip_addresses,
-            self.smf_set_id,
-            self.pfcp_session_retention_information,
-            self.gtpu_path_qos_control_information,
-            self.nf_instance_id,
-            self.pfcpas_req_flags,
-            self.ue_ip_address_pool_information,
-            self.requested_clock_drift_information,
-            self.clock_drift_control_information,
-            self.ies,
-        )
-    }
-
-    /// Builds the AssociationSetupRequest message and marshals it to bytes in one step.
-    ///
-    /// This is a convenience method equivalent to calling `.build().marshal()`.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use std::time::SystemTime;
-    /// use std::net::Ipv4Addr;
-    /// use rs_pfcp::message::association_setup_request::AssociationSetupRequestBuilder;
-    ///
-    /// let bytes = AssociationSetupRequestBuilder::new(1)
-    ///     .node_id(Ipv4Addr::new(192, 168, 1, 1))
-    ///     .recovery_time_stamp(SystemTime::now())
-    ///     .marshal();
-    /// ```
-    ///
-    /// # Panics
-    /// Panics if required IEs are not set.
-    pub fn marshal(self) -> Vec<u8> {
-        self.build().marshal()
-    }
-
-    /// Tries to build the AssociationSetupRequest message.
-    ///
-    /// # Returns
-    /// Returns an error if required IEs are not set.
-    pub fn try_build(self) -> Result<AssociationSetupRequest, &'static str> {
-        let node_id = self
-            .node_id
-            .ok_or("Node ID IE is required for AssociationSetupRequest")?;
-        let recovery_time_stamp = self
-            .recovery_time_stamp
-            .ok_or("Recovery Time Stamp IE is required for AssociationSetupRequest")?;
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if required `node_id` or `recovery_time_stamp` IEs are not set.
+    pub fn build(self) -> Result<AssociationSetupRequest, PfcpError> {
+        let node_id = self.node_id.ok_or(PfcpError::MissingMandatoryIe {
+            ie_type: IeType::NodeId,
+            message_type: Some(MsgType::AssociationSetupRequest),
+            parent_ie: None,
+        })?;
+        let recovery_time_stamp =
+            self.recovery_time_stamp
+                .ok_or(PfcpError::MissingMandatoryIe {
+                    ie_type: IeType::RecoveryTimeStamp,
+                    message_type: Some(MsgType::AssociationSetupRequest),
+                    parent_ie: None,
+                })?;
 
         Ok(AssociationSetupRequest::new(
             self.sequence,
@@ -670,6 +622,30 @@ impl AssociationSetupRequestBuilder {
             self.clock_drift_control_information,
             self.ies,
         ))
+    }
+
+    /// Builds the AssociationSetupRequest message and marshals it to bytes in one step.
+    ///
+    /// This is a convenience method equivalent to calling `self.build()?.marshal()`.
+    ///
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if required `node_id` or `recovery_time_stamp` IEs are not set.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use std::time::SystemTime;
+    /// use std::net::Ipv4Addr;
+    /// use rs_pfcp::message::association_setup_request::AssociationSetupRequestBuilder;
+    ///
+    /// let bytes = AssociationSetupRequestBuilder::new(1)
+    ///     .node_id(Ipv4Addr::new(192, 168, 1, 1))
+    ///     .recovery_time_stamp(SystemTime::now())
+    ///     .marshal()?;
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
+    /// ```
+    pub fn marshal(self) -> Result<Vec<u8>, PfcpError> {
+        Ok(self.build()?.marshal())
     }
 }
 
@@ -692,7 +668,8 @@ mod tests {
         let request = AssociationSetupRequestBuilder::new(12345)
             .node_id_ie(node_id_ie.clone())
             .recovery_time_stamp_ie(recovery_time_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*request.sequence(), 12345);
         assert_eq!(request.seid(), None); // Association messages have no SEID
@@ -718,7 +695,8 @@ mod tests {
             .node_id_ie(node_id_ie.clone())
             .recovery_time_stamp_ie(recovery_time_ie.clone())
             .up_function_features(up_features_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*request.sequence(), 67890);
         assert_eq!(request.node_id, node_id_ie);
@@ -741,7 +719,8 @@ mod tests {
             .node_id_ie(node_id_ie.clone())
             .recovery_time_stamp_ie(recovery_time_ie.clone())
             .cp_function_features(cp_features_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*request.sequence(), 11111);
         assert_eq!(request.node_id, node_id_ie);
@@ -767,7 +746,8 @@ mod tests {
             .recovery_time_stamp_ie(recovery_time_ie.clone())
             .ie(ie1.clone())
             .ies(vec![ie2.clone(), ie3.clone()])
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*request.sequence(), 22222);
         assert_eq!(request.node_id, node_id_ie);
@@ -796,7 +776,8 @@ mod tests {
             .up_function_features(up_features_ie.clone())
             .cp_function_features(cp_features_ie.clone())
             .ie(additional_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*request.sequence(), 33333);
         assert_eq!(request.node_id, node_id_ie);
@@ -808,77 +789,57 @@ mod tests {
     }
 
     #[test]
-    fn test_association_setup_request_builder_try_build_success() {
-        let node_id = NodeId::new_ipv4(Ipv4Addr::new(192, 0, 2, 1));
-        let node_id_ie = Ie::new(IeType::NodeId, node_id.marshal());
-
+    fn test_association_setup_request_builder_missing_node_id() {
         let recovery_time = RecoveryTimeStamp::new(SystemTime::now());
         let recovery_time_ie = Ie::new(IeType::RecoveryTimeStamp, recovery_time.marshal().to_vec());
 
-        let result = AssociationSetupRequestBuilder::new(44444)
-            .node_id_ie(node_id_ie.clone())
-            .recovery_time_stamp_ie(recovery_time_ie.clone())
-            .try_build();
-
-        assert!(result.is_ok());
-        let request = result.unwrap();
-        assert_eq!(*request.sequence(), 44444);
-        assert_eq!(request.node_id, node_id_ie);
-        assert_eq!(request.recovery_time_stamp, recovery_time_ie);
+        assert!(matches!(
+            AssociationSetupRequestBuilder::new(55555)
+                .recovery_time_stamp_ie(recovery_time_ie.clone())
+                .build(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::NodeId,
+                message_type: Some(MsgType::AssociationSetupRequest),
+                parent_ie: None,
+            })
+        ));
+        assert!(matches!(
+            AssociationSetupRequestBuilder::new(55555)
+                .recovery_time_stamp_ie(recovery_time_ie)
+                .marshal(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::NodeId,
+                message_type: Some(MsgType::AssociationSetupRequest),
+                parent_ie: None,
+            })
+        ));
     }
 
     #[test]
-    fn test_association_setup_request_builder_try_build_missing_node_id() {
-        let recovery_time = RecoveryTimeStamp::new(SystemTime::now());
-        let recovery_time_ie = Ie::new(IeType::RecoveryTimeStamp, recovery_time.marshal().to_vec());
-
-        let result = AssociationSetupRequestBuilder::new(55555)
-            .recovery_time_stamp_ie(recovery_time_ie)
-            .try_build();
-
-        assert!(result.is_err());
-        assert_eq!(
-            result.unwrap_err(),
-            "Node ID IE is required for AssociationSetupRequest"
-        );
-    }
-
-    #[test]
-    fn test_association_setup_request_builder_try_build_missing_recovery_time() {
+    fn test_association_setup_request_builder_missing_recovery_time() {
         let node_id = NodeId::new_ipv4(Ipv4Addr::new(203, 0, 113, 2));
         let node_id_ie = Ie::new(IeType::NodeId, node_id.marshal());
 
-        let result = AssociationSetupRequestBuilder::new(66666)
-            .node_id_ie(node_id_ie)
-            .try_build();
-
-        assert!(result.is_err());
-        assert_eq!(
-            result.unwrap_err(),
-            "Recovery Time Stamp IE is required for AssociationSetupRequest"
-        );
-    }
-
-    #[test]
-    #[should_panic(expected = "Node ID IE is required for AssociationSetupRequest")]
-    fn test_association_setup_request_builder_build_panic_missing_node_id() {
-        let recovery_time = RecoveryTimeStamp::new(SystemTime::now());
-        let recovery_time_ie = Ie::new(IeType::RecoveryTimeStamp, recovery_time.marshal().to_vec());
-
-        AssociationSetupRequestBuilder::new(77777)
-            .recovery_time_stamp_ie(recovery_time_ie)
-            .build();
-    }
-
-    #[test]
-    #[should_panic(expected = "Recovery Time Stamp IE is required for AssociationSetupRequest")]
-    fn test_association_setup_request_builder_build_panic_missing_recovery_time() {
-        let node_id = NodeId::new_ipv4(Ipv4Addr::new(198, 51, 100, 2));
-        let node_id_ie = Ie::new(IeType::NodeId, node_id.marshal());
-
-        AssociationSetupRequestBuilder::new(88888)
-            .node_id_ie(node_id_ie)
-            .build();
+        assert!(matches!(
+            AssociationSetupRequestBuilder::new(66666)
+                .node_id_ie(node_id_ie.clone())
+                .build(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::RecoveryTimeStamp,
+                message_type: Some(MsgType::AssociationSetupRequest),
+                parent_ie: None,
+            })
+        ));
+        assert!(matches!(
+            AssociationSetupRequestBuilder::new(66666)
+                .node_id_ie(node_id_ie)
+                .marshal(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::RecoveryTimeStamp,
+                message_type: Some(MsgType::AssociationSetupRequest),
+                parent_ie: None,
+            })
+        ));
     }
 
     #[test]
@@ -895,7 +856,8 @@ mod tests {
             .node_id_ie(node_id_ie)
             .recovery_time_stamp_ie(recovery_time_ie)
             .up_function_features(up_features_ie)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = original.marshal();
         let unmarshaled = AssociationSetupRequest::unmarshal(&marshaled).unwrap();
@@ -908,7 +870,8 @@ mod tests {
         let request = AssociationSetupRequestBuilder::new(1000)
             .node_id(Ipv4Addr::new(192, 168, 1, 100))
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*request.sequence(), 1000);
         assert!(!request.node_id.payload.is_empty());
@@ -919,7 +882,8 @@ mod tests {
         let request = AssociationSetupRequestBuilder::new(2000)
             .node_id(std::net::Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 1))
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*request.sequence(), 2000);
         assert!(!request.node_id.payload.is_empty());
@@ -930,7 +894,8 @@ mod tests {
         let request = AssociationSetupRequestBuilder::new(3000)
             .node_id_fqdn("smf.example.com")
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*request.sequence(), 3000);
         assert!(!request.node_id.payload.is_empty());
@@ -942,7 +907,8 @@ mod tests {
         let request = AssociationSetupRequestBuilder::new(4000)
             .node_id(Ipv4Addr::new(10, 0, 0, 1))
             .recovery_time_stamp(timestamp)
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*request.sequence(), 4000);
         assert!(!request.recovery_time_stamp.payload.is_empty());
@@ -953,7 +919,8 @@ mod tests {
         let bytes = AssociationSetupRequestBuilder::new(5000)
             .node_id(Ipv4Addr::new(172, 16, 0, 1))
             .recovery_time_stamp(SystemTime::now())
-            .marshal();
+            .marshal()
+            .unwrap();
 
         assert!(!bytes.is_empty());
         // Should be able to unmarshal the bytes
@@ -966,7 +933,8 @@ mod tests {
         let request = AssociationSetupRequestBuilder::new(6000)
             .node_id(Ipv4Addr::new(192, 168, 1, 1))
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let found = request.ies(IeType::NodeId).next();
         assert!(found.is_some());
@@ -978,7 +946,8 @@ mod tests {
         let request = AssociationSetupRequestBuilder::new(7000)
             .node_id(Ipv4Addr::new(10, 1, 1, 1))
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let found = request.ies(IeType::RecoveryTimeStamp).next();
         assert!(found.is_some());
@@ -992,7 +961,8 @@ mod tests {
             .node_id(Ipv4Addr::new(10, 2, 2, 2))
             .recovery_time_stamp(SystemTime::now())
             .up_function_features(up_features.clone())
-            .build();
+            .build()
+            .unwrap();
 
         let found = request.ies(IeType::UpFunctionFeatures).next();
         assert!(found.is_some());
@@ -1006,7 +976,8 @@ mod tests {
             .node_id(Ipv4Addr::new(10, 3, 3, 3))
             .recovery_time_stamp(SystemTime::now())
             .cp_function_features(cp_features.clone())
-            .build();
+            .build()
+            .unwrap();
 
         let found = request.ies(IeType::CpFunctionFeatures).next();
         assert!(found.is_some());
@@ -1020,7 +991,8 @@ mod tests {
             .node_id(Ipv4Addr::new(10, 4, 4, 4))
             .recovery_time_stamp(SystemTime::now())
             .ie(custom_ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         let found = request.ies(IeType::UserPlaneIpResourceInformation).next();
         assert!(found.is_some());
@@ -1032,7 +1004,8 @@ mod tests {
         let request = AssociationSetupRequestBuilder::new(11000)
             .node_id(Ipv4Addr::new(10, 5, 5, 5))
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         let found = request.ies(IeType::UpFunctionFeatures).next();
         assert!(found.is_none());
@@ -1043,7 +1016,8 @@ mod tests {
         let mut request = AssociationSetupRequestBuilder::new(12000)
             .node_id(Ipv4Addr::new(10, 6, 6, 6))
             .recovery_time_stamp(SystemTime::now())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*request.sequence(), 12000);
         request.set_sequence(54321.into());
@@ -1056,7 +1030,8 @@ mod tests {
         let request = AssociationSetupRequestBuilder::new(13000)
             .node_id(Ipv4Addr::new(10, 7, 7, 7))
             .recovery_time_stamp(epoch)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = request.marshal();
         let unmarshaled = AssociationSetupRequest::unmarshal(&marshaled).unwrap();
@@ -1070,7 +1045,8 @@ mod tests {
         let request = AssociationSetupRequestBuilder::new(14000)
             .node_id(Ipv4Addr::new(10, 8, 8, 8))
             .recovery_time_stamp(future)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = request.marshal();
         let unmarshaled = AssociationSetupRequest::unmarshal(&marshaled).unwrap();
@@ -1089,7 +1065,8 @@ mod tests {
             .ie(ie1.clone())
             .ie(ie2.clone())
             .ie(ie3.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(request.ies.len(), 3);
         assert_eq!(request.ies[0], ie1);
@@ -1111,7 +1088,8 @@ mod tests {
             .cp_function_features(cp_features.clone())
             .ie(custom_ie1.clone())
             .ie(custom_ie2.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(*request.sequence(), 16000);
         assert_eq!(request.up_function_features, Some(up_features));
@@ -1176,7 +1154,8 @@ mod tests {
             .up_function_features(up_features)
             .cp_function_features(cp_features)
             .ie(custom_ie)
-            .build();
+            .build()
+            .unwrap();
 
         let marshaled = original.marshal();
         let unmarshaled = AssociationSetupRequest::unmarshal(&marshaled).unwrap();
@@ -1199,7 +1178,8 @@ mod tests {
             .recovery_time_stamp(SystemTime::now())
             .alternative_smf_ip_address(ie1.clone())
             .alternative_smf_ip_address(ie2.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(original.alternative_smf_ip_addresses.len(), 2);
         assert_eq!(original.alternative_smf_ip_addresses[0], ie1);
@@ -1220,7 +1200,8 @@ mod tests {
             .node_id(Ipv4Addr::new(10, 0, 0, 1))
             .recovery_time_stamp(SystemTime::now())
             .smf_set_id(ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(original.smf_set_id, Some(ie));
 
@@ -1242,7 +1223,8 @@ mod tests {
             .node_id(Ipv4Addr::new(10, 0, 0, 1))
             .recovery_time_stamp(SystemTime::now())
             .pfcp_session_retention_information(ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(original.pfcp_session_retention_information, Some(ie));
 
@@ -1268,7 +1250,8 @@ mod tests {
             .recovery_time_stamp(SystemTime::now())
             .gtpu_path_qos_control_information(ie1.clone())
             .gtpu_path_qos_control_information(ie2.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(original.gtpu_path_qos_control_information.len(), 2);
 
@@ -1291,7 +1274,8 @@ mod tests {
             .node_id(Ipv4Addr::new(10, 0, 0, 1))
             .recovery_time_stamp(SystemTime::now())
             .nf_instance_id(ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(original.nf_instance_id, Some(ie));
 
@@ -1310,7 +1294,8 @@ mod tests {
             .node_id(Ipv4Addr::new(10, 0, 0, 1))
             .recovery_time_stamp(SystemTime::now())
             .pfcpas_req_flags(ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(original.pfcpas_req_flags, Some(ie));
 
@@ -1335,7 +1320,8 @@ mod tests {
             .smf_set_id(smf_set.clone())
             .nf_instance_id(nf_id.clone())
             .pfcpas_req_flags(flags.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(
             request.ies(IeType::AlternativeSmfIpAddress).next(),
@@ -1355,7 +1341,8 @@ mod tests {
             .node_id(Ipv4Addr::new(10, 0, 0, 1))
             .recovery_time_stamp(SystemTime::now())
             .requested_clock_drift_information(ie.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(original.requested_clock_drift_information, Some(ie));
 
@@ -1376,7 +1363,8 @@ mod tests {
             .recovery_time_stamp(SystemTime::now())
             .clock_drift_control_information(ie1.clone())
             .clock_drift_control_information(ie2.clone())
-            .build();
+            .build()
+            .unwrap();
 
         assert_eq!(original.clock_drift_control_information.len(), 2);
 

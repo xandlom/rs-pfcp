@@ -31,7 +31,8 @@ fn test_single_mandatory_ie() {
     let recovery_time = std::time::SystemTime::now();
     let request = HeartbeatRequestBuilder::new(1)
         .recovery_time_stamp(recovery_time)
-        .build();
+        .build()
+        .unwrap();
 
     // Test .next() returns Some for mandatory IE
     let recovery_ie = request.ies(IeType::RecoveryTimeStamp).next();
@@ -177,7 +178,8 @@ fn test_multiple_ies() {
 fn test_nonexistent_ie() {
     let request = HeartbeatRequestBuilder::new(1)
         .recovery_time_stamp(std::time::SystemTime::now())
-        .build();
+        .build()
+        .unwrap();
 
     // Test .next() returns None
     assert!(request.ies(IeType::Cause).next().is_none());
@@ -278,7 +280,8 @@ fn test_generic_ie_storage() {
         .node_id(Ipv4Addr::new(192, 168, 1, 1))
         .recovery_time_stamp(std::time::SystemTime::now())
         .ies(vec![cause_ie.clone()]) // Add extra IE via generic storage
-        .build();
+        .build()
+        .unwrap();
 
     // Test that we can find the Cause IE from generic storage
     let found_cause = request.ies(IeType::Cause).next();

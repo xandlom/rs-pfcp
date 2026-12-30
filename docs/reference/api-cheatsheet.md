@@ -117,35 +117,35 @@ let pdr_id: PdrId = msg.ies(IeType::PdrId).next()
 
 ## 25-Message Builder Truth Table
 
-All 25 message types have `<Msg>Builder::new(...)` and `.build()`. `18/25` also provide `.marshal()`.
+All 25 message types have `<Msg>Builder::new(...)`, `.build()`, and `.marshal()`.
 
-| Builder | `new(...)` Args | `.build()` Returns | `.marshal()` Returns |
-|---|---|---|---|
-| `HeartbeatRequestBuilder` | `(seq)` | `HeartbeatRequest` | `Vec<u8>` |
-| `HeartbeatResponseBuilder` | `(seq)` | `HeartbeatResponse` | `Vec<u8>` |
-| `PfdManagementRequestBuilder` | `(seq)` | `PfdManagementRequest` | `—` |
-| `PfdManagementResponseBuilder` | `(seq)` | `PfdManagementResponse` | `Vec<u8>` |
-| `AssociationSetupRequestBuilder` | `(seq)` | `AssociationSetupRequest` | `Vec<u8>` |
-| `AssociationSetupResponseBuilder` | `(seq)` | `AssociationSetupResponse` | `Vec<u8>` |
-| `AssociationUpdateRequestBuilder` | `(seq)` | `AssociationUpdateRequest` | `—` |
-| `AssociationUpdateResponseBuilder` | `(seq)` | `AssociationUpdateResponse` | `Vec<u8>` |
-| `AssociationReleaseRequestBuilder` | `(seq)` | `AssociationReleaseRequest` | `—` |
-| `AssociationReleaseResponseBuilder` | `(seq)` | `AssociationReleaseResponse` | `Vec<u8>` |
-| `VersionNotSupportedResponseBuilder` | `(seq)` | `VersionNotSupportedResponse` | `—` |
-| `NodeReportRequestBuilder` | `(seq)` | `Result<NodeReportRequest, PfcpError>` | `—` |
-| `NodeReportResponseBuilder` | `(seq)` | `NodeReportResponse` | `Vec<u8>` |
-| `SessionSetDeletionRequestBuilder` | `(seq)` | `SessionSetDeletionRequest` | `—` |
-| `SessionSetDeletionResponseBuilder` | `(seq)` | `SessionSetDeletionResponse` | `Vec<u8>` |
-| `SessionSetModificationRequestBuilder` | `(seq)` | `Result<SessionSetModificationRequest, PfcpError>` | `—` |
-| `SessionSetModificationResponseBuilder` | `(seq)` | `Result<SessionSetModificationResponse, PfcpError>` | `Result<Vec<u8>, PfcpError>` |
-| `SessionEstablishmentRequestBuilder` | `(seid, seq)` | `Result<SessionEstablishmentRequest, PfcpError>` | `Result<Vec<u8>, PfcpError>` |
-| `SessionEstablishmentResponseBuilder` | `(seid, seq, cause)` | `Result<SessionEstablishmentResponse, PfcpError>` | `Result<Vec<u8>, PfcpError>` |
-| `SessionModificationRequestBuilder` | `(seid, seq)` | `SessionModificationRequest` | `Vec<u8>` |
-| `SessionModificationResponseBuilder` | `(seid, seq)` | `SessionModificationResponse` | `Vec<u8>` |
-| `SessionDeletionRequestBuilder` | `(seid, seq)` | `SessionDeletionRequest` | `Vec<u8>` |
-| `SessionDeletionResponseBuilder` | `(seid, seq)` | `SessionDeletionResponse` | `Vec<u8>` |
-| `SessionReportRequestBuilder` | `(seid, seq)` | `SessionReportRequest` | `Vec<u8>` |
-| `SessionReportResponseBuilder` | `(seid, seq, cause)` | `Result<SessionReportResponse, PfcpError>` | `Result<Vec<u8>, PfcpError>` |
+| Builder | `new(...)` Args | `.build()` Returns | `.marshal()` Returns | Missing Mandatory IE |
+|---|---|---|---|---|
+| `HeartbeatRequestBuilder` | `(seq)` | `Result<HeartbeatRequest, PfcpError>` | `Result<Vec<u8>, PfcpError>` | `Err(PfcpError)` |
+| `HeartbeatResponseBuilder` | `(seq)` | `Result<HeartbeatResponse, PfcpError>` | `Result<Vec<u8>, PfcpError>` | `Err(PfcpError)` |
+| `PfdManagementRequestBuilder` | `(seq)` | `PfdManagementRequest` | `Vec<u8>` | N/A (all optional) |
+| `PfdManagementResponseBuilder` | `(seq)` | `Result<PfdManagementResponse, PfcpError>` | `Result<Vec<u8>, PfcpError>` | `Err(PfcpError)` |
+| `AssociationSetupRequestBuilder` | `(seq)` | `Result<AssociationSetupRequest, PfcpError>` | `Result<Vec<u8>, PfcpError>` | `Err(PfcpError)` |
+| `AssociationSetupResponseBuilder` | `(seq)` | `Result<AssociationSetupResponse, PfcpError>` | `Result<Vec<u8>, PfcpError>` | `Err(PfcpError)` |
+| `AssociationUpdateRequestBuilder` | `(seq)` | `Result<AssociationUpdateRequest, PfcpError>` | `Result<Vec<u8>, PfcpError>` | `Err(PfcpError)` |
+| `AssociationUpdateResponseBuilder` | `(seq)` | `Result<AssociationUpdateResponse, PfcpError>` | `Result<Vec<u8>, PfcpError>` | `Err(PfcpError)` |
+| `AssociationReleaseRequestBuilder` | `(seq)` | `Result<AssociationReleaseRequest, PfcpError>` | `Result<Vec<u8>, PfcpError>` | `Err(PfcpError)` |
+| `AssociationReleaseResponseBuilder` | `(seq)` | `Result<AssociationReleaseResponse, PfcpError>` | `Result<Vec<u8>, PfcpError>` | `Err(PfcpError)` |
+| `VersionNotSupportedResponseBuilder` | `(seq)` | `VersionNotSupportedResponse` | `Vec<u8>` | N/A (all optional) |
+| `NodeReportRequestBuilder` | `(seq)` | `Result<NodeReportRequest, PfcpError>` | `Result<Vec<u8>, PfcpError>` | `Err(PfcpError)` |
+| `NodeReportResponseBuilder` | `(seq)` | `Result<NodeReportResponse, PfcpError>` | `Result<Vec<u8>, PfcpError>` | `Err(PfcpError)` |
+| `SessionSetDeletionRequestBuilder` | `(seq)` | `Result<SessionSetDeletionRequest, PfcpError>` | `Result<Vec<u8>, PfcpError>` | `Err(PfcpError)` |
+| `SessionSetDeletionResponseBuilder` | `(seq)` | `Result<SessionSetDeletionResponse, PfcpError>` | `Result<Vec<u8>, PfcpError>` | `Err(PfcpError)` |
+| `SessionSetModificationRequestBuilder` | `(seq)` | `Result<SessionSetModificationRequest, PfcpError>` | `Result<Vec<u8>, PfcpError>` | `Err(PfcpError)` |
+| `SessionSetModificationResponseBuilder` | `(seq)` | `Result<SessionSetModificationResponse, PfcpError>` | `Result<Vec<u8>, PfcpError>` | `Err(PfcpError)` |
+| `SessionEstablishmentRequestBuilder` | `(seid, seq)` | `Result<SessionEstablishmentRequest, PfcpError>` | `Result<Vec<u8>, PfcpError>` | `Err(PfcpError)` |
+| `SessionEstablishmentResponseBuilder` | `(seid, seq, cause)` | `Result<SessionEstablishmentResponse, PfcpError>` | `Result<Vec<u8>, PfcpError>` | `Err(PfcpError)` |
+| `SessionModificationRequestBuilder` | `(seid, seq)` | `SessionModificationRequest` | `Vec<u8>` | N/A (all optional) |
+| `SessionModificationResponseBuilder` | `(seid, seq)` | `Result<SessionModificationResponse, PfcpError>` | `Result<Vec<u8>, PfcpError>` | `Err(PfcpError)` |
+| `SessionDeletionRequestBuilder` | `(seid, seq)` | `SessionDeletionRequest` | `Vec<u8>` | N/A (all optional) |
+| `SessionDeletionResponseBuilder` | `(seid, seq)` | `Result<SessionDeletionResponse, PfcpError>` | `Result<Vec<u8>, PfcpError>` | `Err(PfcpError)` |
+| `SessionReportRequestBuilder` | `(seid, seq)` | `SessionReportRequest` | `Vec<u8>` | N/A (all optional) |
+| `SessionReportResponseBuilder` | `(seid, seq, cause)` | `Result<SessionReportResponse, PfcpError>` | `Result<Vec<u8>, PfcpError>` | `Err(PfcpError)` |
 
 *(All `seq` args accept `impl Into<SequenceNumber>` and `seid` args accept `impl Into<Seid>`.)*
 
@@ -156,7 +156,7 @@ All 25 message types have `<Msg>Builder::new(...)` and `.build()`. `18/25` also 
 ```rust
 use rs_pfcp::message::display::MessageDisplay;
 # use rs_pfcp::message::heartbeat_request::HeartbeatRequestBuilder;
-# let msg = HeartbeatRequestBuilder::new(1).recovery_time_stamp(std::time::SystemTime::now()).build();
+# let msg = HeartbeatRequestBuilder::new(1).recovery_time_stamp(std::time::SystemTime::now()).build()?;
 let yaml: String = msg.to_yaml()?;
 let json: String = msg.to_json_pretty()?;
 # assert!(!yaml.is_empty() && !json.is_empty());

@@ -14,12 +14,12 @@ use std::time::SystemTime;
 
 let req_bytes = HeartbeatRequestBuilder::new(1)
     .recovery_time_stamp(SystemTime::now())
-    .marshal();
+    .marshal()?;
 
 let req = HeartbeatRequest::unmarshal(&req_bytes)?;
 let resp_bytes = HeartbeatResponseBuilder::new(req.sequence())
     .recovery_time_stamp(SystemTime::now())
-    .marshal();
+    .marshal()?;
 # assert!(!resp_bytes.is_empty());
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
@@ -30,20 +30,19 @@ let resp_bytes = HeartbeatResponseBuilder::new(req.sequence())
 use rs_pfcp::ie::node_id::NodeId;
 use rs_pfcp::message::association_release_request::AssociationReleaseRequestBuilder;
 use rs_pfcp::message::association_setup_request::AssociationSetupRequestBuilder;
-use rs_pfcp::message::Message;
 use std::net::Ipv4Addr;
 use std::time::SystemTime;
 
 let setup_bytes = AssociationSetupRequestBuilder::new(1)
     .node_id(Ipv4Addr::new(10, 0, 0, 1))
     .recovery_time_stamp(SystemTime::now())
-    .marshal();
+    .marshal()?;
 
-// AssociationReleaseRequestBuilder lacks .marshal(); call .build().marshal()
 let rel_bytes = AssociationReleaseRequestBuilder::new(2)
     .node_id(NodeId::new_ipv4(Ipv4Addr::new(10, 0, 0, 1)).to_ie())
-    .build()
-    .marshal();
+    .marshal()?;
+# assert!(!setup_bytes.is_empty() && !rel_bytes.is_empty());
+# Ok::<(), rs_pfcp::error::PfcpError>(())
 ```
 
 ---
@@ -346,7 +345,7 @@ fn handle_or_reject(seid: u64, seq: u32, raw: &[u8]) -> Result<Vec<u8>, PfcpErro
 use rs_pfcp::message::display::MessageDisplay;
 use rs_pfcp::message::parse;
 # use rs_pfcp::message::heartbeat_request::HeartbeatRequestBuilder;
-# let bytes = HeartbeatRequestBuilder::new(1).recovery_time_stamp(std::time::SystemTime::now()).marshal();
+# let bytes = HeartbeatRequestBuilder::new(1).recovery_time_stamp(std::time::SystemTime::now()).marshal()?;
 
 let msg = parse(&bytes)?;
 println!("{}", msg.to_yaml()?);

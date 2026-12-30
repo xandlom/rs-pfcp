@@ -152,6 +152,20 @@ impl VersionNotSupportedResponseBuilder {
             VersionNotSupportedResponse::new_with_ies(self.sequence, self.ies)
         }
     }
+
+    /// Builds the VersionNotSupportedResponse message and marshals it to bytes in one step.
+    ///
+    /// This is a convenience method that combines `build()` and `marshal()`.
+    ///
+    /// # Example
+    /// ```
+    /// use rs_pfcp::message::version_not_supported_response::VersionNotSupportedResponseBuilder;
+    ///
+    /// let bytes = VersionNotSupportedResponseBuilder::new(1).marshal();
+    /// ```
+    pub fn marshal(self) -> Vec<u8> {
+        self.build().marshal()
+    }
 }
 
 #[cfg(test)]
@@ -298,5 +312,32 @@ mod tests {
         assert!(empty_response.ies.is_empty());
         assert_eq!(with_ies_response.ies.len(), 1);
         assert_ne!(empty_response.sequence(), with_ies_response.sequence());
+    }
+
+    #[test]
+    fn test_version_not_supported_response_builder_marshal() {
+        let empty_built = VersionNotSupportedResponseBuilder::new(12345).build();
+        let empty_bytes = VersionNotSupportedResponseBuilder::new(12345).marshal();
+        assert_eq!(empty_bytes, empty_built.marshal());
+        assert_eq!(
+            VersionNotSupportedResponse::unmarshal(&empty_bytes).unwrap(),
+            empty_built
+        );
+
+        let ie1 = Ie::new(IeType::OffendingIe, vec![0x00, 0x01]);
+        let ie2 = Ie::new(IeType::Unknown, vec![0xDE, 0xAD]);
+        let with_ies_built = VersionNotSupportedResponseBuilder::new(54321)
+            .ie(ie1.clone())
+            .ie(ie2.clone())
+            .build();
+        let with_ies_bytes = VersionNotSupportedResponseBuilder::new(54321)
+            .ie(ie1)
+            .ie(ie2)
+            .marshal();
+        assert_eq!(with_ies_bytes, with_ies_built.marshal());
+        assert_eq!(
+            VersionNotSupportedResponse::unmarshal(&with_ies_bytes).unwrap(),
+            with_ies_built
+        );
     }
 }

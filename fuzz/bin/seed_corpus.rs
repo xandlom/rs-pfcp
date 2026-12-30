@@ -183,7 +183,8 @@ fn main() {
     );
     let ssd_req = SessionSetDeletionRequestBuilder::new(1)
         .node_id(node_id_ie.clone())
-        .build();
+        .build()
+        .expect("node_id is set");
     let ssd_bytes = ssd_req.marshal();
     if write_seed(message_dir, "synthetic", &ssd_bytes, &mut seen) {
         messages_written += 1;
