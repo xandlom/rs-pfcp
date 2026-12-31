@@ -75,7 +75,8 @@ impl HeartbeatRequest {
     ///     .source_ip_address(Ipv4Addr::new(192, 168, 1, 1))
     ///     .build()?;
     ///
-    /// let source_ip = request.source_ip_address().unwrap()?;
+    /// let source_ip = request.source_ip_address().transpose()?;
+    /// assert!(source_ip.is_some());
     /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
     pub fn source_ip_address(
