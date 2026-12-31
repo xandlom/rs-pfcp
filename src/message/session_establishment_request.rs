@@ -1234,20 +1234,25 @@ impl SessionEstablishmentRequestBuilder {
     ///
     /// This is a convenience method equivalent to calling `.build()?.marshal()`.
     ///
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if `node_id`, `fseid`, `create_pdrs`,
+    /// or `create_fars` is missing.
+    ///
     /// # Examples
     ///
-    /// ```no_run
-    /// use std::time::SystemTime;
+    /// ```
     /// use std::net::Ipv4Addr;
     /// use rs_pfcp::message::session_establishment_request::SessionEstablishmentRequestBuilder;
-    /// use rs_pfcp::ie::Ie;
+    /// use rs_pfcp::ie::{Ie, IeType};
     ///
     /// let bytes = SessionEstablishmentRequestBuilder::new(0x1234, 1)
     ///     .node_id(Ipv4Addr::new(192, 168, 1, 1))
     ///     .fseid(0x5678, Ipv4Addr::new(10, 0, 0, 1))
-    ///     .create_pdrs(vec![Ie::new(rs_pfcp::ie::IeType::CreatePdr, vec![])])
-    ///     .create_fars(vec![Ie::new(rs_pfcp::ie::IeType::CreateFar, vec![])])
-    ///     .marshal();
+    ///     .create_pdrs(vec![Ie::new(IeType::CreatePdr, vec![])])
+    ///     .create_fars(vec![Ie::new(IeType::CreateFar, vec![])])
+    ///     .marshal()?;
+    /// assert!(!bytes.is_empty());
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
     pub fn marshal(self) -> Result<Vec<u8>, PfcpError> {
         Ok(self.build()?.marshal())
@@ -2192,5 +2197,17 @@ mod tests {
             "URI IE must not remain in the generic ies bucket after unmarshal"
         );
         assert_eq!(parsed.marshal(), bytes);
+    }
+
+    #[test]
+    fn test_session_establishment_request_builder_marshal_empty_returns_error() {
+        assert!(matches!(
+            SessionEstablishmentRequestBuilder::new(0x1234, 1).marshal(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::NodeId,
+                message_type: Some(MsgType::SessionEstablishmentRequest),
+                parent_ie: None,
+            })
+        ));
     }
 }

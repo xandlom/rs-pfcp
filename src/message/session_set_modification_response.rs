@@ -273,6 +273,9 @@ impl SessionSetModificationResponseBuilder {
 
     /// Builds the SessionSetModificationResponse message and marshals it to bytes in one step.
     ///
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if `node_id` or `cause` is missing.
+    ///
     /// # Example
     /// ```
     /// use rs_pfcp::message::session_set_modification_response::SessionSetModificationResponseBuilder;
@@ -283,8 +286,9 @@ impl SessionSetModificationResponseBuilder {
     /// let bytes = SessionSetModificationResponseBuilder::new(1)
     ///     .node_id(node_id)
     ///     .cause(CauseValue::RequestAccepted)
-    ///     .marshal()
-    ///     .unwrap();
+    ///     .marshal()?;
+    /// assert!(!bytes.is_empty());
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
     pub fn marshal(self) -> Result<Vec<u8>, PfcpError> {
         Ok(self.build()?.marshal())
@@ -538,5 +542,17 @@ mod tests {
         assert_eq!(all.len(), 2); // node_id + cause
         assert_eq!(all[0].ie_type, IeType::NodeId);
         assert_eq!(all[1].ie_type, IeType::Cause);
+    }
+
+    #[test]
+    fn test_session_set_modification_response_builder_marshal_empty_returns_error() {
+        assert!(matches!(
+            SessionSetModificationResponseBuilder::new(1).marshal(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::NodeId,
+                message_type: Some(MsgType::SessionSetModificationResponse),
+                parent_ie: None,
+            })
+        ));
     }
 }
