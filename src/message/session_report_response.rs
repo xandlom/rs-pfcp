@@ -522,6 +522,20 @@ impl SessionReportResponseBuilder {
     ///
     /// This is a convenience method that combines [`build()`] and [`Message::marshal()`].
     ///
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if `cause` is missing (for example,
+    /// when constructed via [`Default`]).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use rs_pfcp::message::session_report_response::SessionReportResponseBuilder;
+    ///
+    /// let bytes = SessionReportResponseBuilder::accepted(0x1234, 1).marshal()?;
+    /// assert!(!bytes.is_empty());
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
+    /// ```
+    ///
     /// [`build()`]: #method.build
     /// [`Message::marshal()`]: trait.Message.html#tymethod.marshal
     pub fn marshal(self) -> Result<Vec<u8>, PfcpError> {
@@ -836,5 +850,17 @@ mod tests {
             Some(&usage_report_ie)
         );
         assert_eq!(unmarshaled.marshal(), marshaled);
+    }
+
+    #[test]
+    fn test_session_report_response_builder_marshal_empty_returns_error() {
+        assert!(matches!(
+            SessionReportResponseBuilder::default().marshal(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::Cause,
+                message_type: Some(MsgType::SessionReportResponse),
+                parent_ie: None,
+            })
+        ));
     }
 }

@@ -190,6 +190,11 @@ impl SessionSetModificationRequestBuilder {
         self
     }
 
+    /// Builds the SessionSetModificationRequest message.
+    ///
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if `node_id` is not set or no
+    /// `PfcpSessionChangeInfo` IE is provided.
     pub fn build(self) -> Result<SessionSetModificationRequest, PfcpError> {
         let node_id = self.node_id.ok_or(PfcpError::MissingMandatoryIe {
             ie_type: IeType::NodeId,
@@ -238,6 +243,10 @@ impl SessionSetModificationRequestBuilder {
     ///
     /// This is a convenience method that combines `build()` and `marshal()`.
     ///
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if `node_id` is not set or no
+    /// `PfcpSessionChangeInfo` IE is provided.
+    ///
     /// # Example
     /// ```
     /// use rs_pfcp::ie::alternative_smf_ip_address::AlternativeSmfIpAddress;
@@ -252,8 +261,9 @@ impl SessionSetModificationRequestBuilder {
     /// let bytes = SessionSetModificationRequestBuilder::new(1)
     ///     .node_id(NodeId::new_ipv4(Ipv4Addr::new(10, 0, 0, 1)))
     ///     .session_change_info(change_info)
-    ///     .marshal()
-    ///     .unwrap();
+    ///     .marshal()?;
+    /// assert!(!bytes.is_empty());
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
     pub fn marshal(self) -> Result<Vec<u8>, PfcpError> {
         Ok(self.build()?.marshal())
@@ -343,6 +353,7 @@ mod tests {
 
     #[test]
     fn builder_marshal_propagates_missing_mandatory_ie_errors() {
+        let empty = SessionSetModificationRequest::builder(1).marshal();
         let missing_node_id = SessionSetModificationRequest::builder(1)
             .session_change_info(change_info(1))
             .marshal();
@@ -350,6 +361,14 @@ mod tests {
             .node_id(NodeId::new_ipv4(Ipv4Addr::LOCALHOST))
             .marshal();
 
+        assert!(matches!(
+            empty,
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::NodeId,
+                message_type: Some(MsgType::SessionSetModificationRequest),
+                parent_ie: None,
+            })
+        ));
         assert!(matches!(
             missing_node_id,
             Err(PfcpError::MissingMandatoryIe {

@@ -888,6 +888,23 @@ impl SessionEstablishmentResponseBuilder {
     }
 
     /// Builds and marshals the SessionEstablishmentResponse in one step.
+    ///
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if `node_id`, `cause`, or `fseid` is missing.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use std::net::Ipv4Addr;
+    /// use rs_pfcp::message::session_establishment_response::SessionEstablishmentResponseBuilder;
+    ///
+    /// let bytes = SessionEstablishmentResponseBuilder::accepted(0x1234, 1)
+    ///     .node_id(Ipv4Addr::new(10, 0, 0, 1))
+    ///     .fseid(0x5678, Ipv4Addr::new(10, 0, 0, 1))
+    ///     .marshal()?;
+    /// assert!(!bytes.is_empty());
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
+    /// ```
     pub fn marshal(self) -> Result<Vec<u8>, PfcpError> {
         Ok(self.build()?.marshal())
     }
@@ -1402,5 +1419,25 @@ mod tests {
 
         assert!(parsed.created_bridge_info_for_tsc.is_some());
         assert_eq!(parsed.tl_containers.len(), 1);
+    }
+
+    #[test]
+    fn test_session_establishment_response_builder_marshal_empty_returns_error() {
+        assert!(matches!(
+            SessionEstablishmentResponseBuilder::default().marshal(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::NodeId,
+                message_type: Some(MsgType::SessionEstablishmentResponse),
+                parent_ie: None,
+            })
+        ));
+        assert!(matches!(
+            SessionEstablishmentResponseBuilder::accepted(0x1234, 1).marshal(),
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::NodeId,
+                message_type: Some(MsgType::SessionEstablishmentResponse),
+                parent_ie: None,
+            })
+        ));
     }
 }

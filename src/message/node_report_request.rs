@@ -273,6 +273,10 @@ impl NodeReportRequestBuilder {
         self
     }
 
+    /// Builds the NodeReportRequest message.
+    ///
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if `node_id` or `node_report_type` is not set.
     pub fn build(self) -> Result<NodeReportRequest, PfcpError> {
         let node_id = self.node_id.ok_or(PfcpError::MissingMandatoryIe {
             ie_type: IeType::NodeId,
@@ -323,6 +327,9 @@ impl NodeReportRequestBuilder {
     ///
     /// This is a convenience method that combines `build()` and `marshal()`.
     ///
+    /// # Errors
+    /// Returns [`PfcpError::MissingMandatoryIe`] if `node_id` or `node_report_type` is not set.
+    ///
     /// # Example
     /// ```
     /// use rs_pfcp::ie::node_id::NodeId;
@@ -333,8 +340,9 @@ impl NodeReportRequestBuilder {
     /// let bytes = NodeReportRequestBuilder::new(1)
     ///     .node_id(NodeId::new_ipv4(Ipv4Addr::new(10, 0, 0, 1)))
     ///     .node_report_type(NodeReportType::new(NodeReportType::UPFR))
-    ///     .marshal()
-    ///     .unwrap();
+    ///     .marshal()?;
+    /// assert!(!bytes.is_empty());
+    /// # Ok::<(), rs_pfcp::error::PfcpError>(())
     /// ```
     pub fn marshal(self) -> Result<Vec<u8>, PfcpError> {
         Ok(self.build()?.marshal())
@@ -421,6 +429,7 @@ mod tests {
 
     #[test]
     fn builder_marshal_propagates_missing_mandatory_ie_errors() {
+        let empty = NodeReportRequest::builder(1).marshal();
         let missing_node_id = NodeReportRequest::builder(1)
             .node_report_type(NodeReportType::new(NodeReportType::UPFR))
             .marshal();
@@ -428,6 +437,14 @@ mod tests {
             .node_id(NodeId::new_ipv4(Ipv4Addr::LOCALHOST))
             .marshal();
 
+        assert!(matches!(
+            empty,
+            Err(PfcpError::MissingMandatoryIe {
+                ie_type: IeType::NodeId,
+                message_type: Some(MsgType::NodeReportRequest),
+                parent_ie: None,
+            })
+        ));
         assert!(matches!(
             missing_node_id,
             Err(PfcpError::MissingMandatoryIe {
