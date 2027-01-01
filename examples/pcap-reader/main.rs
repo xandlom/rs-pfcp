@@ -2,9 +2,11 @@
 
 use clap::Parser;
 use pcap_file::pcap::PcapReader;
+use pcap_file::pcapng::{Block, PcapNgReader};
 use pcap_file::DataLink;
 use rs_pfcp::message::display::MessageDisplay;
 use std::fs::File;
+use std::io::{Read, Seek};
 use std::path::Path;
 
 #[derive(Parser, Debug)]
@@ -31,15 +33,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::process::exit(1);
     }
 
-    let file = File::open(&args.pcap)?;
-    let mut pcap_reader = PcapReader::new(file)?;
+    let mut file = File::open(&args.pcap)?;
+    let mut magic = [0u8; 4];
+    file.read_exact(&mut magic)?;
+    file.rewind()?;
+    let mut pcap_reader = if magic == [0x0a, 0x0d, 0x0d, 0x0a] {
+        PacketSource::Ng(PcapNgReader::new(file)?, Vec::new())
+    } else {
+        PacketSource::Classic(PcapReader::new(file)?)
+    };
     let mut packet_count = 0;
     let mut pfcp_count = 0;
 
     // Detect link type from pcap header
-    let datalink = pcap_reader.header().datalink;
     println!("Reading PCAP file: {}", args.pcap);
-    println!("Datalink type: {datalink:?}");
+    match &pcap_reader {
+        PacketSource::Classic(r) => println!("Datalink type: {:?}", r.header().datalink),
+        PacketSource::Ng(..) => println!("Format: pcapng (datalink per interface)"),
+    }
     println!("Format: {}", args.format.to_uppercase());
     if args.pfcp_only {
         println!("Filtering: PFCP messages only");
@@ -48,9 +59,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     loop {
         match pcap_reader.next_packet() {
-            Some(Ok(pkt)) => {
+            Some(Ok((datalink, data))) => {
                 packet_count += 1;
-                let data = pkt.data;
 
                 // Debug: print first few packets to understand format
                 if packet_count <= 3 {
@@ -78,6 +88,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             continue;
                         }
                         (&data[14..], "Ethernet")
+                    }
+                    DataLink::LINUX_SLL => {
+                        // Linux cooked v1 (DLT_LINUX_SLL): 16-byte header, protocol at 14-15
+                        if data.len() < 16 {
+                            continue;
+                        }
+                        let protocol_type = u16::from_be_bytes([data[14], data[15]]);
+                        if protocol_type != 0x0800 && protocol_type != 0x86DD {
+                            if !args.pfcp_only {
+                                println!(
+                                    "Packet {packet_count}: Non-IP (Protocol: 0x{protocol_type:04x})"
+                                );
+                            }
+                            continue;
+                        }
+                        (&data[16..], "Linux cooked v1")
                     }
                     DataLink::LINUX_SLL2 => {
                         // Linux cooked v2 (DLT_LINUX_SLL2)
@@ -122,6 +148,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         continue;
                     }
                 };
+
+                if ip_data.is_empty() {
+                    continue;
+                }
 
                 // Parse IP header (IPv4 or IPv6)
                 let ip_version = ip_data[0] >> 4;
@@ -317,7 +347,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 break;
             }
             Some(Err(e)) => {
-                eprintln!("Error reading pcap: {e:?}");
+                eprintln!("Error reading pcap: {e}");
                 break;
             }
         }
@@ -329,6 +359,44 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("  PFCP messages: {pfcp_count}");
 
     Ok(())
+}
+
+enum PacketSource {
+    Classic(PcapReader<File>),
+    /// Reader plus the link type of each interface seen so far.
+    Ng(PcapNgReader<File>, Vec<DataLink>),
+}
+
+impl PacketSource {
+    fn next_packet(&mut self) -> Option<Result<(DataLink, Vec<u8>), String>> {
+        match self {
+            PacketSource::Classic(r) => {
+                let dl = r.header().datalink;
+                match r.next_packet()? {
+                    Ok(p) => Some(Ok((dl, p.data.into_owned()))),
+                    Err(e) => Some(Err(e.to_string())),
+                }
+            }
+            PacketSource::Ng(r, ifaces) => loop {
+                match r.next_block()? {
+                    Err(e) => return Some(Err(e.to_string())),
+                    Ok(Block::InterfaceDescription(idb)) => ifaces.push(idb.linktype),
+                    Ok(Block::EnhancedPacket(epb)) => {
+                        if let Some(dl) = ifaces.get(epb.interface_id as usize).copied() {
+                            return Some(Ok((dl, epb.data.into_owned())));
+                        }
+                    }
+                    Ok(Block::SimplePacket(sp)) => {
+                        if let Some(dl) = ifaces.first().copied() {
+                            return Some(Ok((dl, sp.data.into_owned())));
+                        }
+                    }
+                    Ok(Block::SectionHeader(_)) => ifaces.clear(),
+                    Ok(_) => {}
+                }
+            },
+        }
+    }
 }
 
 fn extract_ipv4_address(bytes: &[u8]) -> String {
