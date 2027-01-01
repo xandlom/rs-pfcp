@@ -38,7 +38,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     file.read_exact(&mut magic)?;
     file.rewind()?;
     let mut pcap_reader = if magic == [0x0a, 0x0d, 0x0d, 0x0a] {
-        PacketSource::Ng(PcapNgReader::new(file)?, Vec::new())
+        PacketSource::Ng(PcapNgReader::new(file)?)
     } else {
         PacketSource::Classic(PcapReader::new(file)?)
     };
@@ -49,7 +49,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("Reading PCAP file: {}", args.pcap);
     match &pcap_reader {
         PacketSource::Classic(r) => println!("Datalink type: {:?}", r.header().datalink),
-        PacketSource::Ng(..) => println!("Format: pcapng (datalink per interface)"),
+        PacketSource::Ng(_) => println!("Format: pcapng (datalink per interface)"),
     }
     println!("Format: {}", args.format.to_uppercase());
     if args.pfcp_only {
@@ -363,8 +363,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 enum PacketSource {
     Classic(PcapReader<File>),
-    /// Reader plus the link type of each interface seen so far.
-    Ng(PcapNgReader<File>, Vec<DataLink>),
+    Ng(PcapNgReader<File>),
 }
 
 impl PacketSource {
@@ -373,25 +372,23 @@ impl PacketSource {
             PacketSource::Classic(r) => {
                 let dl = r.header().datalink;
                 match r.next_packet()? {
-                    Ok(p) => Some(Ok((dl, p.data.into_owned()))),
+                    Ok(p) => Some(Ok((dl, p.into_data().into_owned()))),
                     Err(e) => Some(Err(e.to_string())),
                 }
             }
-            PacketSource::Ng(r, ifaces) => loop {
+            PacketSource::Ng(r) => loop {
                 match r.next_block()? {
                     Err(e) => return Some(Err(e.to_string())),
-                    Ok(Block::InterfaceDescription(idb)) => ifaces.push(idb.linktype),
-                    Ok(Block::EnhancedPacket(epb)) => {
-                        if let Some(dl) = ifaces.get(epb.interface_id as usize).copied() {
-                            return Some(Ok((dl, epb.data.into_owned())));
+                    Ok((Block::EnhancedPacket(epb), state)) => {
+                        if let Some(idb) = state.interfaces().get(epb.interface_id as usize) {
+                            return Some(Ok((idb.linktype, epb.data.into_owned())));
                         }
                     }
-                    Ok(Block::SimplePacket(sp)) => {
-                        if let Some(dl) = ifaces.first().copied() {
-                            return Some(Ok((dl, sp.data.into_owned())));
+                    Ok((Block::SimplePacket(sp), state)) => {
+                        if let Some(idb) = state.interfaces().first() {
+                            return Some(Ok((idb.linktype, sp.data.into_owned())));
                         }
                     }
-                    Ok(Block::SectionHeader(_)) => ifaces.clear(),
                     Ok(_) => {}
                 }
             },

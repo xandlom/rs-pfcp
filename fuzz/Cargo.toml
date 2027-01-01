@@ -9,7 +9,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-pcap-file = "2.0"
+pcap-file = "3.0"
 arbitrary = { version = "1", features = ["derive"] }
 
 [dependencies.rs-pfcp]
