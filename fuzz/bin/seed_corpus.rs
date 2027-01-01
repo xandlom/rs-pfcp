@@ -35,7 +35,7 @@ fn extract_pfcp_payloads(pcap_path: &str) -> Vec<Vec<u8>> {
     };
 
     while let Some(Ok(pkt)) = reader.next_packet() {
-        let data = pkt.data;
+        let data = pkt.data();
         if data.len() < 14 + 20 + 8 {
             continue;
         }

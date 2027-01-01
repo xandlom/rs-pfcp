@@ -34,8 +34,8 @@
 //! This will generate `ethernet_session.pcap` containing the PFCP messages.
 //! Open with Wireshark: `wireshark ethernet_session.pcap`
 
-use pcap_file::pcap::{PcapHeader, PcapPacket, PcapWriter};
-use pcap_file::{DataLink, Endianness, TsResolution};
+use pcap_file::pcap::{PcapHeader, PcapPacket, PcapTsResolution, PcapWriter};
+use pcap_file::{DataLink, Endianness};
 use rs_pfcp::ie::{
     apply_action::ApplyAction,
     c_tag::CTag,
@@ -467,7 +467,7 @@ fn create_pcap_writer(file: File) -> Result<PcapWriter<File>, Box<dyn std::error
         snaplen: 65535,
         datalink: DataLink::ETHERNET,
         endianness: Endianness::Big,
-        ts_resolution: TsResolution::MicroSecond,
+        ts_resolution: PcapTsResolution::MicroSecond,
     };
 
     Ok(PcapWriter::with_header(file, header)?)
@@ -528,7 +528,7 @@ fn write_pfcp_packet(
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
 
-    let packet = PcapPacket::new(now, packet_data.len() as u32, &packet_data);
+    let packet = PcapPacket::new(now, packet_data.len() as u32, &packet_data)?;
 
     writer.write_packet(&packet)?;
     Ok(())
